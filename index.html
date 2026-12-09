@@ -1,0 +1,3609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monthly Family Financial Planner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #ffffff;
+      color: #111827;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Remove number input spinners for cleaner minimalist look */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    /* SVG Donut slice transition */
+    .donut-slice {
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      cursor: pointer;
+    }
+    .donut-slice:hover {
+      opacity: 0.85;
+    }
+    /* Print-friendly styles */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-break-avoid {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .category-body {
+        display: block !important;
+      }
+      input, select {
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+      }
+      .shadow-sm, .shadow {
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-white text-gray-900 min-h-screen">
+
+  <!-- Main Container -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10 pb-48 sm:pb-36">
+
+    <!-- Top Header -->
+    <header class="flex flex-col gap-5 pb-6 border-b border-gray-200">
+      <!-- Top Row: Title on Left, Month/Year pinned to Top-Right Corner -->
+      <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1.5">
+            <div class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
+              <span class="w-2 h-2 rounded-full bg-gray-900"></span>
+              <span>Financial Planner</span>
+            </div>
+            <button
+              id="switchUserBtn"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-medium text-gray-700 transition-colors no-print"
+              title="Switch user profile or create a new unique profile"
+            >
+              <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+              </svg>
+              <span id="activeUserBadge">Enter Name</span>
+              <span class="text-[10px] text-gray-400">• Switch</span>
+            </button>
+
+            <span class="hidden sm:inline-block h-3.5 w-px bg-gray-200 no-print" aria-hidden="true"></span>
+
+            <button
+              id="exportJourneyBtn"
+              type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-gray-200 bg-white hover:bg-gray-100 text-xs font-medium text-gray-600 hover:text-gray-900 transition-colors no-print"
+              title="Export all saved months & years in your profile as a JSON backup"
+            >
+              <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 12l-4-4m4 4l4-4M4 20h16" />
+              </svg>
+              <span>Export</span>
+            </button>
+
+            <button
+              id="importJourneyBtn"
+              type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-gray-200 bg-white hover:bg-gray-100 text-xs font-medium text-gray-600 hover:text-gray-900 transition-colors no-print"
+              title="Import a previously exported JSON journey"
+            >
+              <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0-12l-4 4m4-4l4 4M4 20h16" />
+              </svg>
+              <span>Import</span>
+            </button>
+            <input type="file" id="importJourneyInput" accept=".json,application/json" class="hidden" />
+
+            <button
+              id="resetBtn"
+              type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-gray-200 bg-white hover:bg-red-50 hover:border-red-200 text-xs font-medium text-gray-600 hover:text-red-700 transition-colors no-print"
+              title="Reset current month values to defaults"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>Reset Month</span>
+            </button>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">
+            Monthly Family Financial Planner
+          </h1>
+          <p class="text-sm text-gray-500 mt-1">
+            <span id="headerUserName" class="font-medium text-gray-700">Personal / Family Budget</span> • Monthly &amp; yearly budgets and daily expenses saved together
+          </p>
+        </div>
+
+        <!-- Month / Year Picker (Top-Right Corner) -->
+        <div class="flex flex-col shrink-0 self-start sm:self-auto sm:ml-auto no-print">
+          <div class="flex items-center justify-between gap-3 mb-1">
+            <label for="monthYearInput" class="text-xs font-semibold text-gray-600">Month / Year</label>
+            <span id="savedMonthsCountBadge" class="text-[10px] font-semibold text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded-full">1 month</span>
+          </div>
+          <input
+            type="month"
+            id="monthYearInput"
+            class="h-10 px-3 rounded-lg border border-gray-200 bg-gray-50 text-sm font-semibold text-gray-900 focus:outline-none focus:bg-white focus:border-gray-900 transition-colors shadow-sm"
+          />
+        </div>
+      </div>
+
+      <!-- Controls Row: Income, Budget Target, Actual Budget & Action Buttons -->
+      <div class="flex flex-wrap items-end justify-between gap-3 no-print">
+        <div class="flex flex-wrap items-end gap-3">
+          <div class="flex flex-col">
+            <label for="incomeInput" class="text-xs font-medium text-gray-500 mb-1">Monthly Take-Home Income (₹)</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-gray-400">₹</span>
+              <input
+                type="number"
+                id="incomeInput"
+                min="0"
+                step="500"
+                class="h-10 w-44 pl-7 pr-3 rounded-lg border border-gray-200 bg-gray-50 text-sm font-semibold text-gray-900 tabular-nums focus:outline-none focus:bg-white focus:border-gray-900 transition-colors"
+              />
+            </div>
+          </div>
+
+          <div class="flex flex-col">
+            <label for="budgetTargetInput" class="text-xs font-medium text-gray-500 mb-1">Budget Target (₹)</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-gray-400">₹</span>
+              <input
+                type="number"
+                id="budgetTargetInput"
+                min="0"
+                step="500"
+                class="h-10 w-40 pl-7 pr-3 rounded-lg border border-gray-200 bg-gray-50 text-sm font-semibold text-gray-900 tabular-nums focus:outline-none focus:bg-white focus:border-gray-900 transition-colors"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="exportCsvBtn"
+            type="button"
+            class="h-10 px-3.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 inline-flex items-center gap-1.5 transition-colors"
+            title="Export active month to CSV"
+          >
+            <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+            </svg>
+            Export CSV
+          </button>
+
+          <button
+            id="downloadPdfBtn"
+            type="button"
+            class="h-10 px-3.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 inline-flex items-center gap-1.5 transition-colors"
+            title="Download active month as minimal PDF"
+          >
+            <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 11v6m0 0l-2.5-2.5M12 17l2.5-2.5" />
+            </svg>
+            Download PDF
+          </button>
+
+          <button
+            id="printBtn"
+            type="button"
+            class="h-10 px-3.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 inline-flex items-center gap-1.5 transition-colors"
+            title="Print active month"
+          >
+            <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z" />
+            </svg>
+            Print
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Saved Months & Years Quick-Switch Strip (Shows Budget & Expense saved for each Month/Year) -->
+    <div id="savedMonthsBar" class="hidden flex-wrap items-center gap-2 py-3 border-b border-gray-100 no-print">
+      <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400 mr-1">Saved Months &amp; Years:</span>
+      <div id="savedMonthsPills" class="flex flex-wrap items-center gap-2"></div>
+    </div>
+
+    <!-- Print-only Meta Bar -->
+    <div class="hidden print:flex flex-wrap justify-between items-center gap-4 py-3 border-b border-gray-200 text-xs text-gray-600">
+      <span id="printMonthLabel">Month: December 2026</span>
+      <span id="printIncomeLabel">Monthly Income: ₹2,00,000</span>
+      <span id="printBudgetTargetLabel">Budget Target: ₹1,20,000</span>
+      <span id="printActualBudgetLabel">Actual Budget: ₹0</span>
+    </div>
+
+    <!-- Summary KPI Dashboard -->
+    <section aria-label="Summary KPIs" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mt-6">
+      <!-- KPI 1: Monthly Income -->
+      <div class="p-4 rounded-xl border border-gray-200 bg-gray-50/70">
+        <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">Monthly Income</p>
+        <p id="kpiIncome" class="text-xl sm:text-2xl font-bold text-gray-900 tabular-nums mt-1.5">₹2,00,000</p>
+        <p id="kpiIncomeSub" class="text-xs text-gray-500 mt-1">Take-home baseline</p>
+      </div>
+
+      <!-- KPI 2: Budget Target -->
+      <div class="p-4 rounded-xl border border-gray-200 bg-white">
+        <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">Budget Target</p>
+        <p id="kpiBudgetTarget" class="text-xl sm:text-2xl font-bold text-gray-900 tabular-nums mt-1.5">₹1,20,000</p>
+        <p id="kpiBudgetTargetStatus" class="text-xs text-gray-500 tabular-nums mt-1">0% of income</p>
+      </div>
+
+      <!-- KPI 3: Actual Budget -->
+      <div class="p-4 rounded-xl border border-gray-200 bg-white">
+        <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">Actual Budget</p>
+        <p id="kpiBudget" class="text-xl sm:text-2xl font-bold text-gray-900 tabular-nums mt-1.5">₹0</p>
+        <p id="kpiBudgetPct" class="text-xs text-gray-500 tabular-nums mt-1">0% of income</p>
+      </div>
+
+      <!-- KPI 4: Total Actual -->
+      <div class="p-4 rounded-xl border border-gray-200 bg-white">
+        <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">Total Actual</p>
+        <p id="kpiActual" class="text-xl sm:text-2xl font-bold text-gray-900 tabular-nums mt-1.5">₹0</p>
+        <p id="kpiActualPct" class="text-xs text-gray-500 tabular-nums mt-1">0% of income</p>
+      </div>
+
+      <!-- KPI 5: Monthly Surplus / Deficit -->
+      <div class="p-4 rounded-xl border border-gray-200 bg-white">
+        <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">Monthly Surplus</p>
+        <p id="kpiSurplus" class="text-xl sm:text-2xl font-bold text-emerald-700 tabular-nums mt-1.5">₹0</p>
+        <p id="kpiSavingsRate" class="text-xs text-gray-500 tabular-nums mt-1">Savings rate: 0%</p>
+      </div>
+
+      <!-- KPI 6: Net Variance / Diff -->
+      <div class="p-4 rounded-xl border border-gray-200 bg-white">
+        <p class="text-xs font-medium text-gray-500 uppercase tracking-wide">Net Variance (Diff)</p>
+        <p id="kpiDiff" class="text-xl sm:text-2xl font-bold text-emerald-700 tabular-nums mt-1.5">₹0</p>
+        <p id="kpiDiffSub" class="text-xs text-gray-500 mt-1">Actual Budget minus Actual</p>
+      </div>
+    </section>
+
+    <!-- Basic Budget Planning Guide (50 / 30 / 20 Rule) -->
+    <section aria-label="Basic Budget Planning Guide" class="mt-6 rounded-xl border border-gray-200 bg-white p-5 print-break-avoid">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-100">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm sm:text-base font-semibold text-gray-900">Basic Budget Planning (50 / 30 / 20 Rule)</h2>
+            <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">Auto-guided</span>
+          </div>
+          <p class="text-xs text-gray-500 mt-0.5">
+            Compares your budgeted categories against a balanced 50% Needs, 30% Wants &amp; 20% Savings split of your take-home income.
+          </p>
+        </div>
+        <button
+          id="applyBasicTargetBtn"
+          type="button"
+          class="h-8 px-3 rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-900 hover:text-white hover:border-gray-900 text-xs font-semibold text-gray-700 transition-colors self-start sm:self-auto no-print"
+          title="Set Budget Target to 80% of income (50% Needs + 30% Wants)"
+        >
+          Apply 80% Expense Target
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+        <!-- Needs (50%) -->
+        <div class="p-3.5 rounded-lg border border-gray-100 bg-gray-50/50">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-gray-800">Needs <span class="text-gray-400 font-normal">(50% target)</span></span>
+            <span id="planNeedsBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">On track</span>
+          </div>
+          <div class="flex items-baseline justify-between mt-2 tabular-nums">
+            <span id="planNeedsCurrent" class="text-base font-bold text-gray-900">₹0</span>
+            <span id="planNeedsTarget" class="text-xs text-gray-500">of ₹1,00,000</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-gray-200/80 overflow-hidden mt-2">
+            <div id="planNeedsBar" class="h-full rounded-full bg-blue-600 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <p id="planNeedsHint" class="text-[11px] text-gray-500 mt-1.5">Housing, Utilities, Food, Transport, Healthcare, Education, Insurance</p>
+        </div>
+
+        <!-- Wants (30%) -->
+        <div class="p-3.5 rounded-lg border border-gray-100 bg-gray-50/50">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-gray-800">Wants <span class="text-gray-400 font-normal">(30% target)</span></span>
+            <span id="planWantsBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">On track</span>
+          </div>
+          <div class="flex items-baseline justify-between mt-2 tabular-nums">
+            <span id="planWantsCurrent" class="text-base font-bold text-gray-900">₹0</span>
+            <span id="planWantsTarget" class="text-xs text-gray-500">of ₹60,000</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-gray-200/80 overflow-hidden mt-2">
+            <div id="planWantsBar" class="h-full rounded-full bg-amber-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <p id="planWantsHint" class="text-[11px] text-gray-500 mt-1.5">Dining, Lifestyle, Subscriptions, Shopping, Travel, Social &amp; Gifts</p>
+        </div>
+
+        <!-- Savings & Surplus (20%) -->
+        <div class="p-3.5 rounded-lg border border-gray-100 bg-gray-50/50">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-gray-800">Savings &amp; Surplus <span class="text-gray-400 font-normal">(20% target)</span></span>
+            <span id="planSavingsBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">On track</span>
+          </div>
+          <div class="flex items-baseline justify-between mt-2 tabular-nums">
+            <span id="planSavingsCurrent" class="text-base font-bold text-emerald-700">₹0</span>
+            <span id="planSavingsTarget" class="text-xs text-gray-500">goal ₹40,000</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-gray-200/80 overflow-hidden mt-2">
+            <div id="planSavingsBar" class="h-full rounded-full bg-emerald-600 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <p id="planSavingsHint" class="text-[11px] text-gray-500 mt-1.5">Investments, SIPs, Emergency Fund + unallocated monthly surplus</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Split & Breakdown Section -->
+    <section aria-label="Expense Split and Breakdown" class="mt-8 rounded-xl border border-gray-200 bg-white overflow-hidden print-break-avoid">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-b border-gray-200 bg-gray-50/60">
+        <div>
+          <h2 class="text-base font-semibold text-gray-900">Category Split &amp; Breakdown</h2>
+          <p class="text-xs text-gray-500 mt-0.5">Visual allocation across all recurring categories • Click column headers to sort</p>
+        </div>
+
+        <!-- Toggle: Budget vs Actual -->
+        <div class="inline-flex items-center p-1 rounded-lg bg-gray-200/70 self-start sm:self-auto no-print">
+          <button
+            id="toggleActualBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-md text-xs font-semibold transition-all"
+          >
+            View by Actual
+          </button>
+          <button
+            id="toggleBudgetBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-md text-xs font-semibold transition-all"
+          >
+            View by Budget
+          </button>
+        </div>
+      </div>
+
+      <!-- Horizontal Stacked Bar -->
+      <div class="px-5 pt-5 pb-2">
+        <div class="flex items-center justify-between text-xs text-gray-500 mb-1.5">
+          <span id="stackedBarLabel" class="font-medium text-gray-700">Expense distribution (Actual)</span>
+          <span id="stackedBarTotal" class="font-semibold text-gray-900 tabular-nums">₹0</span>
+        </div>
+        <div id="stackedBar" class="w-full h-3.5 rounded-full overflow-hidden flex bg-gray-100 border border-gray-200/70"></div>
+      </div>
+
+      <!-- Chart + Breakdown Table Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 p-5 items-start">
+        <!-- Interactive SVG Donut Chart -->
+        <div class="lg:col-span-4 flex flex-col items-center justify-center relative">
+          <div class="relative w-60 h-60 flex items-center justify-center">
+            <svg id="donutChart" viewBox="0 0 220 220" class="w-full h-full -rotate-90"></svg>
+            <!-- Center Label -->
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-6">
+              <span id="donutCenterLabel" class="text-[11px] font-medium uppercase tracking-wider text-gray-400">Total Actual</span>
+              <span id="donutCenterValue" class="text-lg font-bold text-gray-900 tabular-nums mt-0.5">₹0</span>
+              <span id="donutCenterSub" class="text-[11px] text-gray-500 tabular-nums mt-0.5">0% of income</span>
+            </div>
+          </div>
+          <!-- Hover Tooltip -->
+          <div
+            id="donutTooltip"
+            class="mt-2 min-h-[28px] px-3 py-1 rounded-full bg-gray-900 text-white text-xs font-medium opacity-0 transition-opacity pointer-events-none tabular-nums"
+          >
+            Hover a slice for details
+          </div>
+        </div>
+
+        <!-- Category Split Table -->
+        <div class="lg:col-span-8 overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-gray-200 text-[11px] font-semibold uppercase tracking-wider text-gray-500 select-none">
+                <th data-sort-col="name" class="py-2.5 pr-3 cursor-pointer hover:text-gray-900 transition-colors">
+                  <span class="inline-flex items-center gap-1">Category <span data-sort-indicator="name" class="text-[10px] text-gray-400">⇅</span></span>
+                </th>
+                <th data-sort-col="budget" class="py-2.5 px-3 text-right cursor-pointer hover:text-gray-900 transition-colors">
+                  <span class="inline-flex items-center justify-end gap-1">Budget (₹) <span data-sort-indicator="budget" class="text-[10px] text-gray-400">⇅</span></span>
+                </th>
+                <th data-sort-col="actual" class="py-2.5 px-3 text-right cursor-pointer hover:text-gray-900 transition-colors">
+                  <span class="inline-flex items-center justify-end gap-1">Actual (₹) <span data-sort-indicator="actual" class="text-[10px] text-gray-400">⇅</span></span>
+                </th>
+                <th data-sort-col="diff" class="py-2.5 px-3 text-right cursor-pointer hover:text-gray-900 transition-colors">
+                  <span class="inline-flex items-center justify-end gap-1">Diff (₹) <span data-sort-indicator="diff" class="text-[10px] text-gray-400">⇅</span></span>
+                </th>
+                <th data-sort-col="pctExpenses" class="py-2.5 px-3 text-right cursor-pointer hover:text-gray-900 transition-colors">
+                  <span class="inline-flex items-center justify-end gap-1">% Expenses <span data-sort-indicator="pctExpenses" class="text-[10px] text-gray-400">⇅</span></span>
+                </th>
+                <th data-sort-col="pctIncome" class="py-2.5 pl-3 text-right cursor-pointer hover:text-gray-900 transition-colors">
+                  <span class="inline-flex items-center justify-end gap-1">% Income <span data-sort-indicator="pctIncome" class="text-[10px] text-gray-400">⇅</span></span>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="breakdownTableBody" class="divide-y divide-gray-100 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Daily Expense Tracker (Date-Wise Log) -->
+    <section id="dailyExpenseSection" aria-label="Daily Expense Tracker" class="mt-8 rounded-xl border border-gray-200 bg-white overflow-hidden print-break-avoid">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-b border-gray-200 bg-gray-50/60">
+        <div>
+          <h2 class="text-base font-semibold text-gray-900">Daily Expense Log (Date-Wise)</h2>
+          <p class="text-xs text-gray-500 mt-0.5">
+            Record daily spending by date, category &amp; sub-category — each entry is saved to its exact Month &amp; Year and automatically rolls up into your Budget List.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="text-right px-3 py-1.5 rounded-lg bg-white border border-gray-200">
+            <span class="block text-[10px] uppercase tracking-wider text-gray-400 font-semibold">Total Daily Logged</span>
+            <span id="dailyGrandTotal" class="text-sm font-bold text-gray-900 tabular-nums">₹0</span>
+          </div>
+          <select
+            id="dailyFilterCategory"
+            aria-label="Filter daily expenses by category"
+            class="h-9 px-3 rounded-lg border border-gray-200 bg-white text-xs font-medium text-gray-700 focus:outline-none focus:border-gray-900 no-print"
+          >
+            <option value="all">All Categories</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Date-Wise Expense List Container -->
+      <div id="dailyExpensesList" class="divide-y divide-gray-200"></div>
+    </section>
+
+    <!-- Hierarchical Expense Planner -->
+    <section aria-label="Expense Categories" class="mt-8">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-lg font-bold text-gray-900">Recurring Expense Breakdown</h2>
+          <p class="text-xs text-gray-500 mt-0.5">
+            Edit budget amounts inline, add categories or sub-categories, or click <span class="font-semibold text-gray-700">+ Sub-item</span> to break down any item further. <span class="font-semibold text-gray-700">Actual (₹)</span> is strictly auto-calculated from the Daily Expense Log (read-only).
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2 no-print">
+          <button
+            id="expandCollapseAllBtn"
+            type="button"
+            class="h-9 px-3 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 transition-colors"
+          >
+            Collapse All
+          </button>
+          <button
+            id="openAddCategoryBtn"
+            type="button"
+            class="h-9 px-4 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            Add Category
+          </button>
+        </div>
+      </div>
+
+      <!-- Inline Add Category Panel (Hidden by default) -->
+      <div id="addCategoryPanel" class="hidden mb-4 p-4 rounded-xl border border-gray-300 bg-gray-50 no-print">
+        <!-- Predefined Categories Quick-Add -->
+        <div class="mb-4 pb-4 border-b border-gray-200">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div>
+              <p class="text-xs font-semibold text-gray-800">Predefined Categories (with Basic Budget Planning)</p>
+              <p class="text-[11px] text-gray-500">Click any category below to add it instantly with starter monthly budgets &amp; sub-categories</p>
+            </div>
+            <button
+              type="button"
+              id="closeAddCategoryTopBtn"
+              class="text-xs font-medium text-gray-500 hover:text-gray-900 px-2 py-1 rounded hover:bg-gray-200/70 transition-colors"
+            >
+              Close
+            </button>
+          </div>
+          <div id="predefinedCategoriesGrid" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <form id="addCategoryForm" class="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+          <div class="flex-1">
+            <label for="newCategoryName" class="block text-xs font-semibold text-gray-700 mb-1">Or Create a Custom Category</label>
+            <input
+              type="text"
+              id="newCategoryName"
+              placeholder="e.g., Hobbies, Home Office, Side Project"
+              required
+              class="w-full h-9 px-3 rounded-lg border border-gray-300 bg-white text-sm text-gray-900 focus:outline-none focus:border-gray-900"
+            />
+          </div>
+          <div class="sm:w-44">
+            <label for="newCategoryBucket" class="block text-xs font-semibold text-gray-700 mb-1">50/30/20 Type</label>
+            <select
+              id="newCategoryBucket"
+              class="w-full h-9 px-2.5 rounded-lg border border-gray-300 bg-white text-xs sm:text-sm font-medium text-gray-900 focus:outline-none focus:border-gray-900"
+            >
+              <option value="needs">Needs (50%)</option>
+              <option value="wants">Wants (30%)</option>
+              <option value="savings">Savings (20%)</option>
+            </select>
+          </div>
+          <div>
+            <label for="newCategoryColor" class="block text-xs font-semibold text-gray-700 mb-1">Color</label>
+            <div class="flex items-center gap-2">
+              <input
+                type="color"
+                id="newCategoryColor"
+                value="#2563eb"
+                class="h-9 w-12 p-0.5 rounded-lg border border-gray-300 bg-white cursor-pointer"
+              />
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              type="submit"
+              class="h-9 px-4 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition-colors"
+            >
+              Create Category
+            </button>
+            <button
+              type="button"
+              id="cancelAddCategoryBtn"
+              class="h-9 px-3 rounded-lg border border-gray-300 bg-white hover:bg-gray-100 text-xs font-semibold text-gray-600 transition-colors"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Categories Accordion Container -->
+      <div id="categoriesContainer" class="space-y-4"></div>
+
+      <!-- Grand Total Footer Bar -->
+      <div class="mt-6 rounded-xl border-2 border-gray-900 bg-gray-900 text-white px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 print-break-avoid">
+        <div>
+          <p class="text-xs uppercase tracking-wider text-gray-400 font-semibold">Grand Total</p>
+          <p class="text-base sm:text-lg font-bold">Total Common Monthly Recurring</p>
+        </div>
+        <div class="grid grid-cols-3 gap-4 sm:gap-8 text-right tabular-nums">
+          <div>
+            <p class="text-[11px] uppercase tracking-wider text-gray-400">Actual Budget</p>
+            <p id="grandTotalBudget" class="text-base sm:text-lg font-bold">₹0</p>
+          </div>
+          <div>
+            <p class="text-[11px] uppercase tracking-wider text-gray-400">Actual</p>
+            <p id="grandTotalActual" class="text-base sm:text-lg font-bold">₹0</p>
+          </div>
+          <div>
+            <p class="text-[11px] uppercase tracking-wider text-gray-400">Diff</p>
+            <p id="grandTotalDiff" class="text-base sm:text-lg font-bold">₹0</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Subtle Footer -->
+    <footer class="mt-10 pt-4 border-t border-gray-200 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-gray-400">
+      <span id="footerUserLabel">Family Financial Budget &amp; Investment Planner</span>
+      <span id="saveStatus" class="no-print">Enter your name to save locally</span>
+    </footer>
+  </div>
+
+  <!-- Floating Bottom Bar: Quick Add Daily Expense -->
+  <div id="floatingDailyBarWrapper" class="fixed bottom-3 inset-x-3 sm:inset-x-6 z-40 pointer-events-none no-print">
+    <!-- Expanded Floating Bar -->
+    <div
+      id="floatingDailyExpenseBar"
+      class="pointer-events-auto max-w-6xl mx-auto rounded-2xl border border-gray-200/90 bg-white/95 backdrop-blur-md shadow-2xl ring-1 ring-black/5 overflow-hidden transition-all duration-200"
+    >
+      <div class="flex items-center justify-between px-4 py-2 bg-gray-900 text-white">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span class="text-xs font-semibold tracking-wide">Quick Add Daily Expense</span>
+          <span class="hidden sm:inline text-[11px] text-gray-400">• Auto-updates your Budget List &amp; Date-Wise Log</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            id="jumpToDailyLogBtn"
+            type="button"
+            class="text-[11px] font-medium text-gray-300 hover:text-white px-2 py-0.5 rounded hover:bg-white/10 transition-colors"
+            title="Jump to Date-Wise Expense List"
+          >
+            View Log
+          </button>
+          <button
+            id="collapseFloatingDailyBtn"
+            type="button"
+            class="inline-flex items-center gap-1 text-[11px] font-medium text-gray-300 hover:text-white px-2 py-0.5 rounded hover:bg-white/10 transition-colors"
+            title="Minimize floating bar"
+          >
+            <span>Minimize</span>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <form id="dailyExpenseForm" class="p-3 sm:px-4 sm:py-3">
+        <div class="grid grid-cols-2 sm:grid-cols-6 lg:grid-cols-12 gap-2 items-end">
+          <div class="col-span-1 sm:col-span-2 lg:col-span-2">
+            <label for="dailyDateInput" class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Date</label>
+            <input
+              type="date"
+              id="dailyDateInput"
+              required
+              class="w-full h-9 px-2 rounded-lg border border-gray-300 bg-white text-xs text-gray-900 focus:outline-none focus:border-gray-900"
+            />
+          </div>
+
+          <div class="col-span-1 sm:col-span-2 lg:col-span-2">
+            <label for="dailyCategorySelect" class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Category</label>
+            <select
+              id="dailyCategorySelect"
+              required
+              class="w-full h-9 px-2 rounded-lg border border-gray-300 bg-white text-xs text-gray-900 focus:outline-none focus:border-gray-900"
+            ></select>
+          </div>
+
+          <div class="col-span-2 sm:col-span-2 lg:col-span-2">
+            <label for="dailyItemSelect" class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Sub-category</label>
+            <select
+              id="dailyItemSelect"
+              required
+              class="w-full h-9 px-2 rounded-lg border border-gray-300 bg-white text-xs text-gray-900 focus:outline-none focus:border-gray-900"
+            ></select>
+          </div>
+
+          <div class="col-span-1 sm:col-span-2 lg:col-span-2">
+            <label for="dailyAmountInput" class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Amount (₹)</label>
+            <div class="relative">
+              <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-gray-400">₹</span>
+              <input
+                type="number"
+                id="dailyAmountInput"
+                min="1"
+                step="1"
+                placeholder="0"
+                required
+                class="w-full h-9 pl-6 pr-2 rounded-lg border border-gray-300 bg-white text-xs sm:text-sm font-semibold text-gray-900 tabular-nums focus:outline-none focus:border-gray-900"
+              />
+            </div>
+          </div>
+
+          <div class="col-span-1 sm:col-span-2 lg:col-span-2">
+            <label for="dailyNoteInput" class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Note (Optional)</label>
+            <input
+              type="text"
+              id="dailyNoteInput"
+              placeholder="e.g., Groceries, Fuel..."
+              class="w-full h-9 px-2.5 rounded-lg border border-gray-300 bg-white text-xs text-gray-700 focus:outline-none focus:border-gray-900"
+            />
+          </div>
+
+          <div class="col-span-2 sm:col-span-2 lg:col-span-2">
+            <button
+              type="submit"
+              class="w-full h-9 px-3 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Add Expense
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Collapsed Floating Pill (Shown when minimized) -->
+    <div id="floatingDailyCollapsedWrap" class="hidden max-w-6xl mx-auto justify-end">
+      <button
+        id="expandFloatingDailyBtn"
+        type="button"
+        class="pointer-events-auto h-11 px-4 rounded-full bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold inline-flex items-center gap-2 shadow-xl ring-1 ring-black/10 transition-all"
+      >
+        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        <span>Add Daily Expense</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- User Profile / Resume Modal -->
+  <div id="userModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-[2px] p-4 no-print">
+    <div class="bg-white rounded-2xl border border-gray-200 max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center gap-2.5 mb-2">
+        <div class="w-9 h-9 rounded-xl bg-gray-900 text-white flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+          </svg>
+        </div>
+        <div>
+          <h3 id="userModalTitle" class="text-base font-bold text-gray-900">User Profile</h3>
+          <p class="text-xs text-gray-500">Unique name • All months &amp; years saved in one profile</p>
+        </div>
+      </div>
+
+      <p class="text-xs text-gray-600 leading-relaxed mt-3">
+        Each person gets a <span class="font-semibold text-gray-800">unique User Name</span> that stores both <span class="font-semibold text-gray-800">Budgets</span> and <span class="font-semibold text-gray-800">Expenses</span> for every Month &amp; Year in Chrome's local storage. Pick an existing profile to resume, or create a new unique name.
+      </p>
+
+      <!-- Saved Profiles Dropdown -->
+      <div id="savedUsersSection" class="hidden mt-4 p-3 rounded-xl bg-gray-50 border border-gray-200">
+        <label for="savedUsersSelect" class="block text-xs font-semibold text-gray-700 mb-1.5">Resume Saved Profile</label>
+        <div class="flex items-center gap-2">
+          <select
+            id="savedUsersSelect"
+            class="flex-1 h-9 px-2.5 rounded-lg border border-gray-300 bg-white text-xs sm:text-sm font-medium text-gray-900 focus:outline-none focus:border-gray-900"
+          ></select>
+          <button
+            id="resumeSelectedUserBtn"
+            type="button"
+            class="h-9 px-3 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold shrink-0 transition-colors"
+          >
+            Resume
+          </button>
+        </div>
+      </div>
+
+      <form id="userModalForm" class="mt-4">
+        <label for="userNameInput" class="block text-xs font-semibold text-gray-700 mb-1.5">Create New Profile (Unique User Name)</label>
+        <input
+          type="text"
+          id="userNameInput"
+          placeholder="e.g., Rahul, Priya Family, Karthik"
+          autocomplete="username"
+          required
+          class="w-full h-10 px-3 rounded-lg border border-gray-300 bg-white text-sm font-medium text-gray-900 focus:outline-none focus:border-gray-900"
+        />
+        <p id="userNameError" class="hidden text-xs font-medium text-red-600 mt-1.5"></p>
+        <p id="userModalHint" class="text-[11px] text-gray-400 mt-1.5">
+          Names must be unique. To continue an existing profile, select it from "Resume Saved Profile" above.
+        </p>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-5 pt-4 border-t border-gray-100">
+          <button
+            id="modalImportJourneyBtn"
+            type="button"
+            class="h-9 px-3 rounded-lg border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-semibold text-gray-700 inline-flex items-center gap-1.5 transition-colors"
+            title="Import a previously exported JSON journey"
+          >
+            <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0-12l-4 4m4-4l4 4M4 20h16" />
+            </svg>
+            Import (.json)
+          </button>
+
+          <div class="flex items-center gap-2 ml-auto">
+            <button
+              id="cancelUserModalBtn"
+              type="button"
+              class="hidden h-9 px-3.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="h-9 px-4 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition-colors"
+            >
+              Start Fresh
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Custom Reset Confirmation Modal (No browser confirm/alert) -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-[1px] p-4 no-print">
+    <div class="bg-white rounded-xl border border-gray-200 max-w-sm w-full p-5 shadow-xl">
+      <h3 class="text-base font-bold text-gray-900">Reset Current Month?</h3>
+      <p class="text-sm text-gray-600 mt-1.5">
+        This will restore default categories, ₹2,00,000 income baseline, and clear daily expenses for <span id="resetModalMonthLabel" class="font-semibold text-gray-900">this month</span> only. Other saved months &amp; years in your profile will remain untouched.
+      </p>
+      <div class="flex justify-end gap-2 mt-5">
+        <button
+          id="cancelResetBtn"
+          type="button"
+          class="h-9 px-3.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700"
+        >
+          Cancel
+        </button>
+        <button
+          id="confirmResetBtn"
+          type="button"
+          class="h-9 px-3.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold"
+        >
+          Yes, Reset Month
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    class="fixed bottom-32 sm:bottom-28 right-5 z-50 px-4 py-2.5 rounded-lg bg-gray-900 text-white text-xs font-medium shadow-lg opacity-0 translate-y-2 pointer-events-none transition-all duration-200 no-print"
+  ></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const USER_STORAGE_PREFIX = 'family_financial_planner_user_';
+      let currentUserKey = null;
+      let currentUserName = '';
+      let userProfile = null; // Multi-month profile: { schemaVersion: 3, userName, activeMonth, months: { 'YYYY-MM': monthState } }
+
+      function normalizeUserKey(name) {
+        return String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      }
+
+      function getUserStorageKey(name) {
+        const norm = normalizeUserKey(name);
+        return norm ? USER_STORAGE_PREFIX + encodeURIComponent(norm) : null;
+      }
+
+      // Utility: Generate unique ID
+      function uid(prefix) {
+        return prefix + '_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
+      }
+
+      // Utility: Format Indian Rupees (en-IN)
+      function formatINR(num) {
+        const value = Number(num) || 0;
+        const absVal = Math.abs(Math.round(value));
+        const formatted = absVal.toLocaleString('en-IN');
+        return (value < 0 ? '-₹' : '₹') + formatted;
+      }
+
+      // Utility: Compact Indian Rupee format for month pills
+      function formatCompactINR(num) {
+        const value = Math.abs(Math.round(Number(num) || 0));
+        const sign = Number(num) < 0 ? '-' : '';
+        if (value >= 100000) return sign + '₹' + (value / 100000).toFixed(value % 100000 === 0 ? 0 : 1) + 'L';
+        if (value >= 1000) return sign + '₹' + (value / 1000).toFixed(value % 1000 === 0 ? 0 : 1) + 'k';
+        return sign + '₹' + value;
+      }
+
+      // Utility: Format signed diff
+      function formatSignedINR(num) {
+        const value = Number(num) || 0;
+        const absVal = Math.abs(Math.round(value));
+        const formatted = absVal.toLocaleString('en-IN');
+        if (value > 0) return '+₹' + formatted;
+        if (value < 0) return '-₹' + formatted;
+        return '₹0';
+      }
+
+      // Utility: PDF-safe INR formatting (jsPDF Helvetica does not include ₹ glyph)
+      function formatPdfINR(num) {
+        const value = Number(num) || 0;
+        const absVal = Math.abs(Math.round(value));
+        const formatted = absVal.toLocaleString('en-IN');
+        return (value < 0 ? '-Rs. ' : 'Rs. ') + formatted;
+      }
+
+      function formatPdfSignedINR(num) {
+        const value = Number(num) || 0;
+        const absVal = Math.abs(Math.round(value));
+        const formatted = absVal.toLocaleString('en-IN');
+        if (value > 0) return '+Rs. ' + formatted;
+        if (value < 0) return '-Rs. ' + formatted;
+        return 'Rs. 0';
+      }
+
+      // Utility: Convert hex color to [r, g, b]
+      function hexToRgb(hex) {
+        const clean = String(hex || '#111827').replace('#', '');
+        const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean.padEnd(6, '0');
+        const num = parseInt(full, 16);
+        return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+      }
+
+      // Utility: Format percentage
+      function formatPct(part, whole) {
+        if (!whole || whole <= 0) return '0.0%';
+        return ((part / whole) * 100).toFixed(1) + '%';
+      }
+
+      // Utility: Format YYYY-MM to readable Month Year
+      function formatMonthYear(ym) {
+        if (!ym || !ym.includes('-')) return ym || '';
+        const parts = ym.split('-').map(Number);
+        const date = new Date(parts[0], (parts[1] || 1) - 1, 1);
+        return date.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+      }
+
+      // Utility: Short Month Year (e.g., Dec 2026)
+      function formatShortMonthYear(ym) {
+        if (!ym || !ym.includes('-')) return ym || '';
+        const parts = ym.split('-').map(Number);
+        const date = new Date(parts[0], (parts[1] || 1) - 1, 1);
+        return date.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+      }
+
+      // Utility: Today's date YYYY-MM-DD
+      function getTodayDateString() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      // Utility: Format YYYY-MM-DD to readable date
+      function formatReadableDate(dateStr) {
+        if (!dateStr || !dateStr.includes('-')) return dateStr || '';
+        const parts = dateStr.split('-').map(Number);
+        const dt = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+        return dt.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+      }
+
+      // Utility: Escape HTML
+      function esc(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Predefined family categories with Basic Budget Planning starter budgets & 50/30/20 buckets
+      const PREDEFINED_CATEGORIES = [
+        {
+          name: 'Kids Education',
+          color: '#2563eb',
+          bucket: 'needs',
+          items: [
+            { name: 'School Tuition Fees', budget: 10000 },
+            { name: 'Books & Stationery', budget: 1500 },
+            { name: 'Extracurricular / Tuition', budget: 2000 },
+          ],
+        },
+        {
+          name: 'Insurance',
+          color: '#0d9488',
+          bucket: 'needs',
+          items: [
+            { name: 'Health Insurance', budget: 3000 },
+            { name: 'Term Life Insurance', budget: 2500 },
+          ],
+        },
+        {
+          name: 'Investments & SIPs',
+          color: '#16a34a',
+          bucket: 'savings',
+          items: [
+            { name: 'Mutual Fund SIP', budget: 20000 },
+            { name: 'PPF / NPS / RD', budget: 10000 },
+          ],
+        },
+        {
+          name: 'Loan & EMI',
+          color: '#dc2626',
+          bucket: 'needs',
+          items: [
+            { name: 'Home / Car Loan EMI', budget: 25000 },
+          ],
+        },
+        {
+          name: 'Travel & Vacation',
+          color: '#0284c7',
+          bucket: 'wants',
+          items: [
+            { name: 'Vacation Fund', budget: 6000 },
+            { name: 'Weekend Outings', budget: 3000 },
+          ],
+        },
+        {
+          name: 'Clothing & Shopping',
+          color: '#9333ea',
+          bucket: 'wants',
+          items: [
+            { name: 'Apparel & Footwear', budget: 4000 },
+            { name: 'Online Shopping', budget: 2500 },
+          ],
+        },
+        {
+          name: 'Parents Support',
+          color: '#ea580c',
+          bucket: 'needs',
+          items: [
+            { name: 'Monthly Support', budget: 10000 },
+            { name: 'Parents Healthcare', budget: 3000 },
+          ],
+        },
+        {
+          name: 'Fitness & Wellness',
+          color: '#059669',
+          bucket: 'wants',
+          items: [
+            { name: 'Gym / Yoga Membership', budget: 2000 },
+            { name: 'Supplements & Sports', budget: 1500 },
+          ],
+        },
+        {
+          name: 'Festivals & Occasions',
+          color: '#d97706',
+          bucket: 'wants',
+          items: [
+            { name: 'Festival Savings', budget: 3000 },
+            { name: 'Birthdays & Anniversaries', budget: 2000 },
+          ],
+        },
+        {
+          name: 'Emergency Fund',
+          color: '#4f46e5',
+          bucket: 'savings',
+          items: [
+            { name: 'Liquid Emergency Savings', budget: 10000 },
+          ],
+        },
+        {
+          name: 'Electronics & Appliances',
+          color: '#475569',
+          bucket: 'wants',
+          items: [
+            { name: 'Gadget & Appliance Upgrade Fund', budget: 3000 },
+          ],
+        },
+        {
+          name: 'Charity & Donations',
+          color: '#db2777',
+          bucket: 'wants',
+          items: [
+            { name: 'Monthly Giving', budget: 2000 },
+          ],
+        },
+      ];
+
+      // Determine 50/30/20 bucket for any category (Needs, Wants, or Savings)
+      function getCategoryBucket(cat) {
+        if (cat && (cat.bucket === 'needs' || cat.bucket === 'wants' || cat.bucket === 'savings')) {
+          return cat.bucket;
+        }
+        const name = String((cat && cat.name) || '').toLowerCase();
+        if (/invest|sip|saving|emergency|ppf|nps|rd|fd|wealth/.test(name)) return 'savings';
+        if (/hous|rent|domestic|maid|utilit|food|kitchen|grocer|transport|fuel|health|medical|educat|insur|loan|emi|parent/.test(name)) {
+          return 'needs';
+        }
+        return 'wants';
+      }
+
+      // Default dataset for a single Month & Year (11 recurring categories and 23 sub-categories)
+      function getDefaultState(userName, monthYear) {
+        const defaultYm = monthYear || getTodayDateString().slice(0, 7) || '2026-12';
+        return {
+          userName: userName || '',
+          monthYear: defaultYm,
+          income: 200000,
+          budgetTarget: 120000,
+          splitMode: 'actual',
+          breakdownSort: { key: null, dir: 'desc' },
+          dailyExpenses: [],
+          categories: [
+            {
+              id: 'cat_housing',
+              name: 'Housing',
+              color: '#1a73e8',
+              bucket: 'needs',
+              collapsed: false,
+              items: [
+                { id: 'item_rent', name: 'Rent', budget: 30000, actual: 0, notes: '', subItems: [] },
+                { id: 'item_maintenance', name: 'Maintenance', budget: 3500, actual: 0, notes: '', subItems: [] },
+                { id: 'item_repairs', name: 'Household Repairs', budget: 2000, actual: 0, notes: '', subItems: [] },
+              ],
+            },
+            {
+              id: 'cat_domestic',
+              name: 'Domestic Help',
+              color: '#00897b',
+              bucket: 'needs',
+              collapsed: false,
+              items: [
+                { id: 'item_maid', name: 'House Maid', budget: 4500, actual: 0, notes: '', subItems: [] },
+              ],
+            },
+            {
+              id: 'cat_utilities',
+              name: 'Utilities',
+              color: '#f9ab00',
+              bucket: 'needs',
+              collapsed: false,
+              items: [
+                { id: 'item_gas', name: 'Gas', budget: 1200, actual: 0, notes: '', subItems: [] },
+                { id: 'item_electricity', name: 'Electricity', budget: 4500, actual: 0, notes: '', subItems: [] },
+                { id: 'item_internet', name: 'Internet Bill', budget: 1200, actual: 0, notes: '', subItems: [] },
+                { id: 'item_mobile', name: 'Mobile Bill', budget: 1200, actual: 0, notes: '', subItems: [] },
+              ],
+            },
+            {
+              id: 'cat_food',
+              name: 'Food & Kitchen',
+              color: '#e37400',
+              bucket: 'needs',
+              collapsed: false,
+              items: [
+                { id: 'item_provision', name: 'Provision', budget: 8000, actual: 0, notes: '', subItems: [] },
+                { id: 'item_groceries', name: 'Groceries', budget: 6000, actual: 0, notes: '', subItems: [] },
+                { id: 'item_fruits', name: 'Fruits', budget: 3000, actual: 0, notes: '', subItems: [] },
+                { id: 'item_nonveg', name: 'Non-Veg', budget: 4500, actual: 0, notes: '', subItems: [] },
+                { id: 'item_dairy', name: 'Milk, Curd & Eggs', budget: 4000, actual: 0, notes: '', subItems: [] },
+              ],
+            },
+            {
+              id: 'cat_transport',
+              name: 'Transport',
+              color: '#5f6368',
+              bucket: 'needs',
+              collapsed: false,
+              items: [
+                { id: 'item_fuel', name: 'Fuel', budget: 8000, actual: 0, notes: '', subItems: [] },
+                { id: 'item_car_repairs', name: 'Car Repairs', budget: 2500, actual: 0, notes: '', subItems: [] },
+                { id: 'item_car_toll', name: 'Car Toll', budget: 1000, actual: 0, notes: '', subItems: [] },
+              ],
+            },
+            {
+              id: 'cat_healthcare',
+              name: 'Healthcare',
+              color: '#d93025',
+              bucket: 'needs',
+              collapsed: false,
+              items: [
+                { id: 'item_medical', name: 'Medical Expense', budget: 10000, actual: 0, notes: '', subItems: [] },
+              ],
+            },
+            {
+              id: 'cat_personal',
+              name: 'Personal Care',
+              color: '#a142f4',
+              bucket: 'wants',
+              collapsed: false,
+              items: [
+                { id: 'item_toiletries', name: 'Toiletries', budget: 2500, actual: 0, notes: '', subItems: [] },
+                { id: 'item_salon', name: 'Salon and Grooming', budget: 2000, actual: 0, notes: '', subItems: [] },
+              ],
+            },
+            {
+              id: 'cat_dining',
+              name: 'Dining',
+              color: '#e52592',
+              bucket: 'wants',
+              collapsed: false,
+              items: [
+                { id: 'item_outside_food', name: 'Outside Food', budget: 12000, actual: 0, notes: '', subItems: [] },
+              ],
+            },
+            {
+              id: 'cat_subscriptions',
+              name: 'Subscriptions',
+              color: '#12b5cb',
+              bucket: 'wants',
+              collapsed: false,
+              items: [
+                { id: 'item_subs', name: 'Monthly Subscriptions', budget: 1500, actual: 0, notes: '', subItems: [] },
+              ],
+            },
+            {
+              id: 'cat_lifestyle',
+              name: 'Lifestyle',
+              color: '#1e8e3e',
+              bucket: 'wants',
+              collapsed: false,
+              items: [
+                { id: 'item_entertainment', name: 'Monthly Entertainment', budget: 4000, actual: 0, notes: '', subItems: [] },
+              ],
+            },
+            {
+              id: 'cat_social',
+              name: 'Social & Gifts',
+              color: '#f439a0',
+              bucket: 'wants',
+              collapsed: false,
+              items: [
+                { id: 'item_gifts', name: 'Gifts', budget: 3000, actual: 0, notes: '', subItems: [] },
+              ],
+            },
+          ],
+        };
+      }
+
+      // Ensure any single-month object has all required properties
+      function sanitizeMonthState(monthObj, userName, fallbackMonth) {
+        const ym = (monthObj && monthObj.monthYear) || fallbackMonth || getTodayDateString().slice(0, 7) || '2026-12';
+        const base = monthObj && Array.isArray(monthObj.categories) ? monthObj : getDefaultState(userName, ym);
+        base.userName = userName || base.userName || '';
+        base.monthYear = ym;
+        if (typeof base.income !== 'number') base.income = Number(base.income) || 200000;
+        if (typeof base.budgetTarget !== 'number') base.budgetTarget = Number(base.budgetTarget) || 120000;
+        if (!base.splitMode) base.splitMode = 'actual';
+        if (!base.breakdownSort) base.breakdownSort = { key: null, dir: 'desc' };
+        if (!Array.isArray(base.dailyExpenses)) base.dailyExpenses = [];
+        return base;
+      }
+
+      // Normalize legacy single-month data OR multi-month profile into a unified userProfile object
+      function normalizeToUserProfile(parsed, fallbackName) {
+        if (!parsed || typeof parsed !== 'object') return null;
+
+        // Multi-month profile format
+        if (parsed.months && typeof parsed.months === 'object' && !Array.isArray(parsed.months)) {
+          const monthKeys = Object.keys(parsed.months).filter(
+            (k) => parsed.months[k] && Array.isArray(parsed.months[k].categories)
+          );
+          if (monthKeys.length === 0) return null;
+          const uName = (parsed.userName && String(parsed.userName).trim()) || fallbackName || '';
+          const months = {};
+          monthKeys.forEach((k) => {
+            months[k] = sanitizeMonthState(parsed.months[k], uName, k);
+          });
+          const activeMonth =
+            parsed.activeMonth && months[parsed.activeMonth]
+              ? parsed.activeMonth
+              : monthKeys.sort().slice(-1)[0];
+          return {
+            schemaVersion: 3,
+            userName: uName,
+            activeMonth: activeMonth,
+            months: months,
+          };
+        }
+
+        // Legacy single-month format -> migrate cleanly into multi-month profile
+        if (Array.isArray(parsed.categories)) {
+          const uName = (parsed.userName && String(parsed.userName).trim()) || fallbackName || '';
+          const ym = parsed.monthYear || getTodayDateString().slice(0, 7) || '2026-12';
+          const monthState = sanitizeMonthState(parsed, uName, ym);
+          const monthsObj = {};
+          monthsObj[ym] = monthState;
+          return {
+            schemaVersion: 3,
+            userName: uName,
+            activeMonth: ym,
+            months: monthsObj,
+          };
+        }
+
+        return null;
+      }
+
+      // Create a fresh multi-month profile for a brand-new unique user
+      function createDefaultProfile(userName, initialMonth) {
+        const ym = initialMonth || getTodayDateString().slice(0, 7) || '2026-12';
+        const monthsObj = {};
+        monthsObj[ym] = getDefaultState(userName, ym);
+        return {
+          schemaVersion: 3,
+          userName: userName || '',
+          activeMonth: ym,
+          months: monthsObj,
+        };
+      }
+
+      // Clone recurring budget structure (income, target, categories & budgets) when opening a new Month/Year
+      function cloneBudgetStructureForNewMonth(sourceState, newMonthYear) {
+        const clonedCategories = (sourceState.categories || []).map((cat) => ({
+          id: cat.id,
+          name: cat.name,
+          color: cat.color,
+          bucket: cat.bucket,
+          collapsed: Boolean(cat.collapsed),
+          items: (cat.items || []).map((item) => ({
+            id: item.id,
+            name: item.name,
+            budget: Number(item.budget) || 0,
+            actual: 0,
+            notes: item.notes || '',
+            subItems: (item.subItems || []).map((sub) => ({
+              id: sub.id,
+              name: sub.name,
+              budget: Number(sub.budget) || 0,
+              actual: 0,
+              notes: sub.notes || '',
+            })),
+          })),
+        }));
+
+        return {
+          userName: currentUserName || sourceState.userName || '',
+          monthYear: newMonthYear,
+          income: Number(sourceState.income) || 0,
+          budgetTarget: Number(sourceState.budgetTarget) || 0,
+          splitMode: sourceState.splitMode || 'actual',
+          breakdownSort: sourceState.breakdownSort ? { key: sourceState.breakdownSort.key, dir: sourceState.breakdownSort.dir } : { key: null, dir: 'desc' },
+          dailyExpenses: [],
+          categories: clonedCategories,
+        };
+      }
+
+      // Compute quick summary (total budget & total expense) for any month state object
+      function computeMonthQuickTotals(monthState) {
+        if (!monthState) return { budget: 0, actual: 0, count: 0 };
+        let budget = 0;
+        (monthState.categories || []).forEach((cat) => {
+          (cat.items || []).forEach((item) => {
+            if (item.subItems && item.subItems.length > 0) {
+              budget += item.subItems.reduce((s, sub) => s + (Number(sub.budget) || 0), 0);
+            } else {
+              budget += Number(item.budget) || 0;
+            }
+          });
+        });
+        const expenses = Array.isArray(monthState.dailyExpenses) ? monthState.dailyExpenses : [];
+        const actual = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+        return { budget: budget, actual: actual, count: expenses.length };
+      }
+
+      // Load multi-month userProfile from Chrome localStorage for a specific user key
+      function loadProfileForUser(storageKey) {
+        try {
+          if (!storageKey) return null;
+          const raw = localStorage.getItem(storageKey);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          const fallbackName = decodeURIComponent(storageKey.slice(USER_STORAGE_PREFIX.length));
+          return normalizeToUserProfile(parsed, fallbackName);
+        } catch (err) {
+          console.error('Failed to load user profile:', err);
+          return null;
+        }
+      }
+
+      // Scan Chrome localStorage for all saved unique user profiles
+      function getSavedUsersList() {
+        const users = [];
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (!key || !key.startsWith(USER_STORAGE_PREFIX)) continue;
+            const profile = loadProfileForUser(key);
+            if (!profile) continue;
+            const monthKeys = Object.keys(profile.months).sort();
+            users.push({
+              storageKey: key,
+              userName: profile.userName,
+              activeMonth: profile.activeMonth,
+              monthCount: monthKeys.length,
+            });
+          }
+        } catch (err) {
+          console.error('Unable to read saved users:', err);
+        }
+        users.sort((a, b) => a.userName.localeCompare(b.userName));
+        return users;
+      }
+
+      // Save entire multi-month userProfile (both budgets and expenses for every Month & Year) to Chrome localStorage
+      function saveState() {
+        if (!currentUserKey || !userProfile) return;
+        try {
+          const ym = state.monthYear || userProfile.activeMonth || getTodayDateString().slice(0, 7);
+          state.userName = currentUserName;
+          state.monthYear = ym;
+          userProfile.userName = currentUserName;
+          userProfile.activeMonth = ym;
+          userProfile.months[ym] = state;
+          localStorage.setItem(currentUserKey, JSON.stringify(userProfile));
+          const statusEl = document.getElementById('saveStatus');
+          if (statusEl) {
+            const mCount = Object.keys(userProfile.months).length;
+            statusEl.textContent =
+              `Saved for ${currentUserName} (${mCount} ${mCount === 1 ? 'month' : 'months'}) • ` +
+              new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+          }
+          renderSavedMonthsBar();
+        } catch (err) {
+          console.error('Failed to save profile:', err);
+        }
+      }
+
+      // Render quick-switch pills showing saved Budget & Expense totals for every Month & Year in the active profile
+      function renderSavedMonthsBar() {
+        const bar = document.getElementById('savedMonthsBar');
+        const pillsWrap = document.getElementById('savedMonthsPills');
+        const countBadge = document.getElementById('savedMonthsCountBadge');
+        if (!userProfile || !userProfile.months) return;
+
+        const monthKeys = Object.keys(userProfile.months).sort();
+        if (countBadge) {
+          countBadge.textContent = `${monthKeys.length} ${monthKeys.length === 1 ? 'month' : 'months'}`;
+        }
+
+        if (!bar || !pillsWrap) return;
+        if (monthKeys.length === 0) {
+          bar.classList.add('hidden');
+          bar.classList.remove('flex');
+          return;
+        }
+
+        bar.classList.remove('hidden');
+        bar.classList.add('flex');
+        pillsWrap.innerHTML = '';
+
+        monthKeys.forEach((ym) => {
+          const isActive = ym === userProfile.activeMonth;
+          const mState = userProfile.months[ym];
+          const qt = computeMonthQuickTotals(mState);
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = `${formatMonthYear(ym)} — Budget: ${formatINR(qt.budget)} | Expenses: ${formatINR(qt.actual)} (${qt.count} entries)`;
+          btn.className = isActive
+            ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-gray-900 text-white transition-colors tabular-nums'
+            : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors tabular-nums';
+          btn.innerHTML = `
+            <span>${esc(formatShortMonthYear(ym))}</span>
+            <span class="text-[10px] ${isActive ? 'text-gray-300' : 'text-gray-500'}">B: ${esc(formatCompactINR(qt.budget))}</span>
+            <span class="text-[10px] ${isActive ? 'text-emerald-300' : 'text-gray-600'}">E: ${esc(formatCompactINR(qt.actual))}</span>
+          `;
+          if (!isActive) {
+            btn.addEventListener('click', () => switchActiveMonth(ym));
+          }
+          pillsWrap.appendChild(btn);
+        });
+      }
+
+      // Sync daily date input to fall inside the active month for convenience
+      function syncDailyDateToActiveMonth(ym) {
+        const dailyDateInput = document.getElementById('dailyDateInput');
+        if (!dailyDateInput || !ym) return;
+        const today = getTodayDateString();
+        if (today.startsWith(ym + '-')) {
+          dailyDateInput.value = today;
+        } else {
+          dailyDateInput.value = ym + '-01';
+        }
+      }
+
+      // Switch to a different Month & Year inside the active user's single profile
+      function switchActiveMonth(newMonthYear, silent) {
+        if (!newMonthYear || !userProfile) return;
+        if (newMonthYear === userProfile.activeMonth) return;
+
+        // Persist current month's budget & expenses before switching
+        saveState();
+
+        let createdNew = false;
+        if (!userProfile.months[newMonthYear]) {
+          userProfile.months[newMonthYear] = cloneBudgetStructureForNewMonth(state, newMonthYear);
+          createdNew = true;
+        }
+
+        userProfile.activeMonth = newMonthYear;
+        state = userProfile.months[newMonthYear];
+
+        const monthInput = document.getElementById('monthYearInput');
+        const incomeInput = document.getElementById('incomeInput');
+        const budgetTargetInput = document.getElementById('budgetTargetInput');
+        if (monthInput) monthInput.value = state.monthYear;
+        if (incomeInput) incomeInput.value = Number(state.income) || 0;
+        if (budgetTargetInput) budgetTargetInput.value = Number(state.budgetTarget) || 0;
+        syncDailyDateToActiveMonth(newMonthYear);
+
+        saveState();
+        renderPredefinedCategories();
+        renderCategories();
+        populateDailyDropdowns();
+        renderDailyExpenses();
+        updateComputedViews();
+
+        if (!silent) {
+          if (createdNew) {
+            showToast(`Created ${formatMonthYear(newMonthYear)} with your recurring budget`);
+          } else {
+            showToast(`Loaded ${formatMonthYear(newMonthYear)} (Budget & Expenses)`);
+          }
+        }
+      }
+
+      // Update header, title, and footer with active user name
+      function updateUserUI() {
+        const displayName = currentUserName || 'Personal / Family Budget';
+        document.title = currentUserName
+          ? `Monthly Financial Planner — ${currentUserName}`
+          : 'Monthly Family Financial Planner';
+        const badgeEl = document.getElementById('activeUserBadge');
+        const headerEl = document.getElementById('headerUserName');
+        const footerEl = document.getElementById('footerUserLabel');
+        if (badgeEl) badgeEl.textContent = currentUserName || 'Enter Name';
+        if (headerEl) headerEl.textContent = displayName;
+        if (footerEl) {
+          footerEl.textContent = currentUserName
+            ? `Family Financial Budget & Investment Planner • ${currentUserName}`
+            : 'Family Financial Budget & Investment Planner';
+        }
+      }
+
+      // Activate a user session (resume existing profile, start fresh with unique name, or load imported profile)
+      function activateUserSession(rawName, importedProfile) {
+        const cleanName = String(rawName || '').trim();
+        if (!cleanName) return false;
+        const storageKey = getUserStorageKey(cleanName);
+        if (!storageKey) return false;
+
+        let resumed = false;
+        if (importedProfile) {
+          userProfile = importedProfile;
+          userProfile.userName = cleanName;
+        } else {
+          const existing = loadProfileForUser(storageKey);
+          if (existing) {
+            userProfile = existing;
+            resumed = true;
+          } else {
+            userProfile = createDefaultProfile(cleanName, getTodayDateString().slice(0, 7));
+          }
+        }
+
+        currentUserKey = storageKey;
+        currentUserName = cleanName;
+        state = userProfile.months[userProfile.activeMonth];
+        state.userName = cleanName;
+
+        // Sync header inputs
+        const monthInput = document.getElementById('monthYearInput');
+        const incomeInput = document.getElementById('incomeInput');
+        const budgetTargetInput = document.getElementById('budgetTargetInput');
+        if (monthInput) monthInput.value = state.monthYear;
+        if (incomeInput) incomeInput.value = Number(state.income) || 0;
+        if (budgetTargetInput) budgetTargetInput.value = Number(state.budgetTarget) || 0;
+        syncDailyDateToActiveMonth(state.monthYear);
+
+        updateUserUI();
+        saveState();
+        renderPredefinedCategories();
+        renderCategories();
+        populateDailyDropdowns();
+        renderDailyExpenses();
+        updateComputedViews();
+
+        const mCount = Object.keys(userProfile.months).length;
+        if (importedProfile) {
+          showToast(`Imported "${cleanName}" (${mCount} ${mCount === 1 ? 'month' : 'months'})`);
+        } else if (resumed) {
+          showToast(`Welcome back, ${cleanName}! (${mCount} ${mCount === 1 ? 'month' : 'months'} saved)`);
+        } else {
+          showToast(`Created unique profile "${cleanName}"`);
+        }
+        return true;
+      }
+
+      // Show User Name modal (with saved profiles dropdown & unique name creation)
+      function openUserModal(allowCancel) {
+        const modal = document.getElementById('userModal');
+        const cancelBtn = document.getElementById('cancelUserModalBtn');
+        const input = document.getElementById('userNameInput');
+        const errEl = document.getElementById('userNameError');
+        const savedSection = document.getElementById('savedUsersSection');
+        const savedSelect = document.getElementById('savedUsersSelect');
+
+        if (!modal) return;
+        const savedUsers = getSavedUsersList();
+
+        if (savedUsers.length > 0 && savedSection && savedSelect) {
+          savedSection.classList.remove('hidden');
+          savedSelect.innerHTML = savedUsers
+            .map((u) => {
+              const mLabel = `${u.monthCount} ${u.monthCount === 1 ? 'month' : 'months'}`;
+              const period = u.activeMonth ? ` • ${formatShortMonthYear(u.activeMonth)}` : '';
+              const selected = u.storageKey === currentUserKey ? 'selected' : '';
+              return `<option value="${esc(u.userName)}" ${selected}>${esc(u.userName)} (${esc(mLabel)}${esc(period)})</option>`;
+            })
+            .join('');
+        } else if (savedSection) {
+          savedSection.classList.add('hidden');
+        }
+
+        if (cancelBtn) {
+          if (allowCancel && currentUserKey) {
+            cancelBtn.classList.remove('hidden');
+          } else {
+            cancelBtn.classList.add('hidden');
+          }
+        }
+
+        if (errEl) {
+          errEl.textContent = '';
+          errEl.classList.add('hidden');
+        }
+
+        if (input) {
+          input.value = '';
+        }
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(() => {
+          if (input) input.focus();
+        }, 50);
+      }
+
+      function closeUserModal() {
+        const modal = document.getElementById('userModal');
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      // Show brief toast notification
+      let toastTimer = null;
+      function showToast(message) {
+        const toast = document.getElementById('toast');
+        if (!toast) return;
+        toast.textContent = message;
+        toast.classList.remove('opacity-0', 'translate-y-2');
+        toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          toast.classList.remove('opacity-100', 'translate-y-0');
+        }, 2600);
+      }
+
+      // Global app state (initialized with defaults until user picks/enters name)
+      let state = getDefaultState('');
+
+      // Compute total daily expenses logged for a specific item or sub-item
+      function getDailyExpenseStats(catId, itemId, subItemId) {
+        const list = Array.isArray(state.dailyExpenses) ? state.dailyExpenses : [];
+        let total = 0;
+        let count = 0;
+        for (let i = 0; i < list.length; i++) {
+          const exp = list[i];
+          if (exp.categoryId !== catId || exp.itemId !== itemId) continue;
+          if (subItemId) {
+            if (exp.subItemId === subItemId) {
+              total += Number(exp.amount) || 0;
+              count += 1;
+            }
+          } else {
+            if (!exp.subItemId) {
+              total += Number(exp.amount) || 0;
+              count += 1;
+            }
+          }
+        }
+        return { total: total, count: count };
+      }
+
+      // Strictly auto-calculated Actual for a nested sub-item from Daily Expense Log
+      function getEffectiveSubItemActual(catId, itemId, sub) {
+        return getDailyExpenseStats(catId, itemId, sub.id);
+      }
+
+      // Compute rolled-up totals for an item (Budget editable, Actual strictly from Daily Expense Log)
+      function getItemTotals(catId, item) {
+        if (item.subItems && item.subItems.length > 0) {
+          const budget = item.subItems.reduce((sum, s) => sum + (Number(s.budget) || 0), 0);
+          let actual = 0;
+          let dailyCount = 0;
+          for (let i = 0; i < item.subItems.length; i++) {
+            const sub = item.subItems[i];
+            const st = getEffectiveSubItemActual(catId, item.id, sub);
+            actual += st.total;
+            dailyCount += st.count;
+          }
+          const direct = getDailyExpenseStats(catId, item.id, null);
+          actual += direct.total;
+          dailyCount += direct.count;
+          return { budget: budget, actual: actual, diff: budget - actual, dailyCount: dailyCount };
+        }
+        const budget = Number(item.budget) || 0;
+        const direct = getDailyExpenseStats(catId, item.id, null);
+        return { budget: budget, actual: direct.total, diff: budget - direct.total, dailyCount: direct.count };
+      }
+
+      // Compute totals for a category
+      function getCategoryTotals(cat) {
+        let budget = 0;
+        let actual = 0;
+        for (let i = 0; i < cat.items.length; i++) {
+          const t = getItemTotals(cat.id, cat.items[i]);
+          budget += t.budget;
+          actual += t.actual;
+        }
+        return { budget: budget, actual: actual, diff: budget - actual };
+      }
+
+      // Compute grand totals across all categories
+      function getGrandTotals() {
+        let budget = 0;
+        let actual = 0;
+        const perCategory = state.categories.map((cat) => {
+          const t = getCategoryTotals(cat);
+          budget += t.budget;
+          actual += t.actual;
+          return Object.assign({}, cat, t);
+        });
+        return { budget: budget, actual: actual, diff: budget - actual, perCategory: perCategory };
+      }
+
+      // Return categories sorted according to state.breakdownSort
+      function getSortedBreakdownCategories(perCategory, activeExpense, income) {
+        const sort = state.breakdownSort || { key: null, dir: 'desc' };
+        if (!sort.key) return perCategory;
+        const factor = sort.dir === 'asc' ? 1 : -1;
+        return perCategory.slice().sort((a, b) => {
+          if (sort.key === 'name') {
+            return a.name.localeCompare(b.name) * factor;
+          }
+          let valA = 0;
+          let valB = 0;
+          if (sort.key === 'budget') {
+            valA = a.budget;
+            valB = b.budget;
+          } else if (sort.key === 'actual') {
+            valA = a.actual;
+            valB = b.actual;
+          } else if (sort.key === 'diff') {
+            valA = a.diff;
+            valB = b.diff;
+          } else if (sort.key === 'pctExpenses') {
+            const actA = state.splitMode === 'budget' ? a.budget : a.actual;
+            const actB = state.splitMode === 'budget' ? b.budget : b.actual;
+            valA = activeExpense > 0 ? actA / activeExpense : 0;
+            valB = activeExpense > 0 ? actB / activeExpense : 0;
+          } else if (sort.key === 'pctIncome') {
+            const actA = state.splitMode === 'budget' ? a.budget : a.actual;
+            const actB = state.splitMode === 'budget' ? b.budget : b.actual;
+            valA = income > 0 ? actA / income : 0;
+            valB = income > 0 ? actB / income : 0;
+          }
+          return (valA - valB) * factor;
+        });
+      }
+
+      // Update sort arrows in Category Split & Breakdown table headers
+      function updateSortIndicators() {
+        const sort = state.breakdownSort || { key: null, dir: 'desc' };
+        document.querySelectorAll('[data-sort-indicator]').forEach((el) => {
+          const col = el.getAttribute('data-sort-indicator');
+          if (sort.key === col) {
+            el.textContent = sort.dir === 'asc' ? '▲' : '▼';
+            el.className = 'text-[10px] text-gray-900 font-bold';
+          } else {
+            el.textContent = '⇅';
+            el.className = 'text-[10px] text-gray-400';
+          }
+        });
+      }
+
+      // Update 50/30/20 Basic Budget Planning card
+      function updateBasicBudgetGuide(perCategory, income) {
+        let needsBudget = 0;
+        let wantsBudget = 0;
+        let savingsBudget = 0;
+
+        perCategory.forEach((cat) => {
+          const bucket = getCategoryBucket(cat);
+          if (bucket === 'needs') needsBudget += cat.budget;
+          else if (bucket === 'savings') savingsBudget += cat.budget;
+          else wantsBudget += cat.budget;
+        });
+
+        const totalAllocated = needsBudget + wantsBudget + savingsBudget;
+        const unallocatedSurplus = Math.max(0, income - totalAllocated);
+        const effectiveSavings = savingsBudget + unallocatedSurplus;
+
+        const needsTarget = income * 0.5;
+        const wantsTarget = income * 0.3;
+        const savingsTarget = income * 0.2;
+
+        // Needs
+        document.getElementById('planNeedsCurrent').textContent = formatINR(needsBudget);
+        document.getElementById('planNeedsTarget').textContent = 'of ' + formatINR(needsTarget);
+        const needsPct = needsTarget > 0 ? Math.min(100, (needsBudget / needsTarget) * 100) : 0;
+        const needsBar = document.getElementById('planNeedsBar');
+        needsBar.style.width = needsPct + '%';
+        needsBar.className =
+          'h-full rounded-full transition-all duration-300 ' +
+          (needsBudget > needsTarget ? 'bg-red-500' : 'bg-blue-600');
+        const needsBadge = document.getElementById('planNeedsBadge');
+        if (needsBudget > needsTarget) {
+          needsBadge.textContent = 'Over 50%';
+          needsBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-red-50 text-red-700';
+        } else {
+          needsBadge.textContent = formatPct(needsBudget, income) + ' of income';
+          needsBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700';
+        }
+
+        // Wants
+        document.getElementById('planWantsCurrent').textContent = formatINR(wantsBudget);
+        document.getElementById('planWantsTarget').textContent = 'of ' + formatINR(wantsTarget);
+        const wantsPct = wantsTarget > 0 ? Math.min(100, (wantsBudget / wantsTarget) * 100) : 0;
+        const wantsBar = document.getElementById('planWantsBar');
+        wantsBar.style.width = wantsPct + '%';
+        wantsBar.className =
+          'h-full rounded-full transition-all duration-300 ' +
+          (wantsBudget > wantsTarget ? 'bg-red-500' : 'bg-amber-500');
+        const wantsBadge = document.getElementById('planWantsBadge');
+        if (wantsBudget > wantsTarget) {
+          wantsBadge.textContent = 'Over 30%';
+          wantsBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-red-50 text-red-700';
+        } else {
+          wantsBadge.textContent = formatPct(wantsBudget, income) + ' of income';
+          wantsBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700';
+        }
+
+        // Savings & Surplus
+        document.getElementById('planSavingsCurrent').textContent = formatINR(effectiveSavings);
+        document.getElementById('planSavingsTarget').textContent = 'goal ' + formatINR(savingsTarget);
+        const savingsPct = savingsTarget > 0 ? Math.min(100, (effectiveSavings / savingsTarget) * 100) : 0;
+        const savingsBar = document.getElementById('planSavingsBar');
+        savingsBar.style.width = savingsPct + '%';
+        savingsBar.className =
+          'h-full rounded-full transition-all duration-300 ' +
+          (effectiveSavings >= savingsTarget ? 'bg-emerald-600' : 'bg-amber-500');
+        const savingsBadge = document.getElementById('planSavingsBadge');
+        if (effectiveSavings >= savingsTarget) {
+          savingsBadge.textContent = formatPct(effectiveSavings, income) + ' saved';
+          savingsBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700';
+        } else {
+          savingsBadge.textContent = 'Below 20%';
+          savingsBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700';
+        }
+      }
+
+      // Update all computed UI views (KPIs, 50/30/20 Guide, Donut, Stacked Bar, Breakdown Table, Category Headers, Grand Total)
+      function updateComputedViews() {
+        const income = Number(state.income) || 0;
+        const budgetTarget = Number(state.budgetTarget) || 0;
+        const totals = getGrandTotals();
+        const activeExpense = state.splitMode === 'budget' ? totals.budget : totals.actual;
+        const surplus = income - totals.actual;
+        const savingsRate = income > 0 ? (surplus / income) * 100 : 0;
+        const targetDiff = budgetTarget - totals.budget;
+
+        // Print labels
+        document.getElementById('printMonthLabel').textContent = 'Month: ' + formatMonthYear(state.monthYear);
+        document.getElementById('printIncomeLabel').textContent = 'Monthly Income: ' + formatINR(income);
+        document.getElementById('printBudgetTargetLabel').textContent = 'Budget Target: ' + formatINR(budgetTarget);
+        document.getElementById('printActualBudgetLabel').textContent = 'Actual Budget: ' + formatINR(totals.budget);
+
+        // KPI 1: Income
+        document.getElementById('kpiIncome').textContent = formatINR(income);
+
+        // KPI 2: Budget Target
+        document.getElementById('kpiBudgetTarget').textContent = formatINR(budgetTarget);
+        const targetStatusEl = document.getElementById('kpiBudgetTargetStatus');
+        if (budgetTarget > 0) {
+          if (targetDiff >= 0) {
+            targetStatusEl.textContent = `${formatINR(targetDiff)} under target`;
+            targetStatusEl.className = 'text-xs text-emerald-700 font-medium tabular-nums mt-1';
+          } else {
+            targetStatusEl.textContent = `${formatINR(Math.abs(targetDiff))} over target`;
+            targetStatusEl.className = 'text-xs text-red-600 font-medium tabular-nums mt-1';
+          }
+        } else {
+          targetStatusEl.textContent = formatPct(budgetTarget, income) + ' of income';
+          targetStatusEl.className = 'text-xs text-gray-500 tabular-nums mt-1';
+        }
+
+        // KPI 3: Actual Budget (auto-calculated from categories)
+        document.getElementById('kpiBudget').textContent = formatINR(totals.budget);
+        document.getElementById('kpiBudgetPct').textContent = formatPct(totals.budget, income) + ' of income';
+
+        // KPI 4: Total Actual (from Daily Expense Log)
+        document.getElementById('kpiActual').textContent = formatINR(totals.actual);
+        document.getElementById('kpiActualPct').textContent = formatPct(totals.actual, income) + ' of income';
+
+        // KPI 5: Surplus
+        const surplusEl = document.getElementById('kpiSurplus');
+        surplusEl.textContent = formatINR(surplus);
+        surplusEl.className = 'text-xl sm:text-2xl font-bold tabular-nums mt-1.5 ' + (surplus >= 0 ? 'text-emerald-700' : 'text-red-600');
+        document.getElementById('kpiSavingsRate').textContent =
+          (surplus >= 0 ? 'Savings rate: ' : 'Deficit rate: ') + Math.abs(savingsRate).toFixed(1) + '%';
+
+        // KPI 6: Net Variance / Diff
+        const diffEl = document.getElementById('kpiDiff');
+        diffEl.textContent = formatSignedINR(totals.diff);
+        diffEl.className = 'text-xl sm:text-2xl font-bold tabular-nums mt-1.5 ' + (totals.diff >= 0 ? 'text-emerald-700' : 'text-red-600');
+        document.getElementById('kpiDiffSub').textContent = totals.diff >= 0 ? 'Under / on budget' : 'Over budget';
+
+        // 50 / 30 / 20 Basic Budget Guide
+        updateBasicBudgetGuide(totals.perCategory, income);
+
+        // Grand Total Footer
+        document.getElementById('grandTotalBudget').textContent = formatINR(totals.budget);
+        document.getElementById('grandTotalActual').textContent = formatINR(totals.actual);
+        const gtDiff = document.getElementById('grandTotalDiff');
+        gtDiff.textContent = formatSignedINR(totals.diff);
+        gtDiff.className = 'text-base sm:text-lg font-bold ' + (totals.diff >= 0 ? 'text-emerald-400' : 'text-red-400');
+
+        // Daily Expense Grand Total
+        const dailyTotal = (state.dailyExpenses || []).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+        const dailyGrandEl = document.getElementById('dailyGrandTotal');
+        if (dailyGrandEl) dailyGrandEl.textContent = formatINR(dailyTotal);
+
+        // Toggle buttons styling
+        const toggleActualBtn = document.getElementById('toggleActualBtn');
+        const toggleBudgetBtn = document.getElementById('toggleBudgetBtn');
+        if (state.splitMode === 'actual') {
+          toggleActualBtn.className = 'px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-gray-900 shadow-sm transition-all';
+          toggleBudgetBtn.className = 'px-3 py-1.5 rounded-md text-xs font-semibold text-gray-600 hover:text-gray-900 transition-all';
+        } else {
+          toggleBudgetBtn.className = 'px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-gray-900 shadow-sm transition-all';
+          toggleActualBtn.className = 'px-3 py-1.5 rounded-md text-xs font-semibold text-gray-600 hover:text-gray-900 transition-all';
+        }
+
+        // Stacked Bar
+        document.getElementById('stackedBarLabel').textContent =
+          state.splitMode === 'budget' ? 'Expense distribution (Budget)' : 'Expense distribution (Actual)';
+        document.getElementById('stackedBarTotal').textContent = formatINR(activeExpense);
+
+        const stackedBar = document.getElementById('stackedBar');
+        stackedBar.innerHTML = '';
+        if (activeExpense > 0) {
+          totals.perCategory.forEach((cat) => {
+            const val = state.splitMode === 'budget' ? cat.budget : cat.actual;
+            if (val <= 0) return;
+            const pct = (val / activeExpense) * 100;
+            const seg = document.createElement('div');
+            seg.style.width = pct + '%';
+            seg.style.backgroundColor = cat.color;
+            seg.className = 'h-full transition-all duration-300';
+            seg.title = `${cat.name}: ${formatINR(val)} (${pct.toFixed(1)}%)`;
+            stackedBar.appendChild(seg);
+          });
+        }
+
+        // Interactive SVG Donut Chart
+        renderDonutChart(totals.perCategory, activeExpense, income);
+
+        // Sortable Breakdown Table
+        updateSortIndicators();
+        const sortedCats = getSortedBreakdownCategories(totals.perCategory, activeExpense, income);
+        const tbody = document.getElementById('breakdownTableBody');
+        tbody.innerHTML = sortedCats
+          .map((cat) => {
+            const activeVal = state.splitMode === 'budget' ? cat.budget : cat.actual;
+            const diffColor = cat.diff >= 0 ? 'text-emerald-700' : 'text-red-600';
+            return `
+              <tr class="hover:bg-gray-50/80 transition-colors">
+                <td class="py-2 pr-3 font-medium text-gray-900">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${esc(cat.color)}"></span>
+                    <span class="truncate">${esc(cat.name)}</span>
+                  </div>
+                </td>
+                <td class="py-2 px-3 text-right tabular-nums text-gray-700">${formatINR(cat.budget)}</td>
+                <td class="py-2 px-3 text-right tabular-nums font-medium text-gray-900">${formatINR(cat.actual)}</td>
+                <td class="py-2 px-3 text-right tabular-nums font-medium ${diffColor}">${formatSignedINR(cat.diff)}</td>
+                <td class="py-2 px-3 text-right tabular-nums text-gray-600">${formatPct(activeVal, activeExpense)}</td>
+                <td class="py-2 pl-3 text-right tabular-nums text-gray-500">${formatPct(activeVal, income)}</td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        // Update inline Category Headers & Item Actual/Diffs without losing input focus
+        totals.perCategory.forEach((cat) => {
+          const catBudEl = document.querySelector(`[data-cat-budget="${cat.id}"]`);
+          const catActEl = document.querySelector(`[data-cat-actual="${cat.id}"]`);
+          const catDiffEl = document.querySelector(`[data-cat-diff="${cat.id}"]`);
+          const catPctEl = document.querySelector(`[data-cat-pct="${cat.id}"]`);
+
+          if (catBudEl) catBudEl.textContent = formatINR(cat.budget);
+          if (catActEl) catActEl.textContent = formatINR(cat.actual);
+          if (catDiffEl) {
+            catDiffEl.textContent = formatSignedINR(cat.diff);
+            catDiffEl.className = 'font-semibold tabular-nums ' + (cat.diff >= 0 ? 'text-emerald-700' : 'text-red-600');
+          }
+          if (catPctEl) {
+            const activeVal = state.splitMode === 'budget' ? cat.budget : cat.actual;
+            catPctEl.textContent = formatPct(activeVal, activeExpense);
+          }
+
+          cat.items.forEach((item) => {
+            const t = getItemTotals(cat.id, item);
+            const itemDiffEl = document.querySelector(`[data-item-diff="${item.id}"]`);
+            if (itemDiffEl) {
+              itemDiffEl.textContent = formatSignedINR(t.diff);
+              itemDiffEl.className = 'text-right tabular-nums text-xs sm:text-sm font-medium ' + (t.diff >= 0 ? 'text-emerald-700' : 'text-red-600');
+            }
+            const itemActEl = document.querySelector(`[data-item-actual="${item.id}"]`);
+            if (itemActEl) {
+              itemActEl.textContent = formatINR(t.actual);
+            }
+            const itemBadgeEl = document.querySelector(`[data-item-daily-badge="${item.id}"]`);
+            if (itemBadgeEl) {
+              if (t.dailyCount > 0) {
+                itemBadgeEl.textContent = `${t.dailyCount} daily`;
+                itemBadgeEl.classList.remove('hidden');
+              } else {
+                itemBadgeEl.classList.add('hidden');
+              }
+            }
+
+            if (item.subItems && item.subItems.length > 0) {
+              const rolledBud = document.querySelector(`[data-rolled-budget="${item.id}"]`);
+              const rolledAct = document.querySelector(`[data-rolled-actual="${item.id}"]`);
+              if (rolledBud) rolledBud.textContent = formatINR(t.budget);
+              if (rolledAct) rolledAct.textContent = formatINR(t.actual);
+
+              item.subItems.forEach((sub) => {
+                const subStats = getEffectiveSubItemActual(cat.id, item.id, sub);
+                const subDiff = (Number(sub.budget) || 0) - subStats.total;
+                const subActEl = document.querySelector(`[data-sub-actual="${sub.id}"]`);
+                if (subActEl) subActEl.textContent = formatINR(subStats.total);
+                const subBadgeEl = document.querySelector(`[data-sub-daily-badge="${sub.id}"]`);
+                if (subBadgeEl) {
+                  if (subStats.count > 0) {
+                    subBadgeEl.textContent = `${subStats.count} daily`;
+                    subBadgeEl.classList.remove('hidden');
+                  } else {
+                    subBadgeEl.classList.add('hidden');
+                  }
+                }
+                const subDiffEl = document.querySelector(`[data-sub-diff="${sub.id}"]`);
+                if (subDiffEl) {
+                  subDiffEl.textContent = formatSignedINR(subDiff);
+                  subDiffEl.className = 'text-right tabular-nums text-xs font-medium ' + (subDiff >= 0 ? 'text-emerald-700' : 'text-red-600');
+                }
+              });
+            }
+          });
+        });
+
+        saveState();
+      }
+
+      // Render Crisp SVG Donut Chart
+      function renderDonutChart(perCategory, totalExpense, income) {
+        const svg = document.getElementById('donutChart');
+        const tooltip = document.getElementById('donutTooltip');
+        document.getElementById('donutCenterLabel').textContent =
+          state.splitMode === 'budget' ? 'Actual Budget' : 'Total Actual';
+        document.getElementById('donutCenterValue').textContent = formatINR(totalExpense);
+        document.getElementById('donutCenterSub').textContent = formatPct(totalExpense, income) + ' of income';
+
+        const radius = 82;
+        const circumference = 2 * Math.PI * radius;
+        svg.innerHTML = '';
+
+        // Background track circle
+        const bgCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        bgCircle.setAttribute('cx', '110');
+        bgCircle.setAttribute('cy', '110');
+        bgCircle.setAttribute('r', String(radius));
+        bgCircle.setAttribute('fill', 'none');
+        bgCircle.setAttribute('stroke', '#f3f4f6');
+        bgCircle.setAttribute('stroke-width', '26');
+        svg.appendChild(bgCircle);
+
+        if (totalExpense <= 0) return;
+
+        let offset = 0;
+        perCategory.forEach((cat) => {
+          const val = state.splitMode === 'budget' ? cat.budget : cat.actual;
+          if (val <= 0) return;
+          const fraction = val / totalExpense;
+          const dashLength = fraction * circumference;
+
+          const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          circle.setAttribute('cx', '110');
+          circle.setAttribute('cy', '110');
+          circle.setAttribute('r', String(radius));
+          circle.setAttribute('fill', 'none');
+          circle.setAttribute('stroke', cat.color);
+          circle.setAttribute('stroke-width', '26');
+          circle.setAttribute('stroke-dasharray', `${Math.max(dashLength - 1, 0)} ${circumference}`);
+          circle.setAttribute('stroke-dashoffset', String(-offset));
+          circle.classList.add('donut-slice');
+
+          const pctStr = (fraction * 100).toFixed(1) + '%';
+          circle.addEventListener('mouseenter', () => {
+            tooltip.textContent = `${cat.name}: ${formatINR(val)} (${pctStr})`;
+            tooltip.classList.remove('opacity-0');
+            tooltip.classList.add('opacity-100');
+          });
+          circle.addEventListener('mouseleave', () => {
+            tooltip.classList.add('opacity-0');
+            tooltip.classList.remove('opacity-100');
+          });
+
+          svg.appendChild(circle);
+          offset += dashLength;
+        });
+      }
+
+      // Render Predefined Categories Quick-Add Chips
+      function renderPredefinedCategories() {
+        const grid = document.getElementById('predefinedCategoriesGrid');
+        if (!grid) return;
+
+        const existingNames = new Set(state.categories.map((c) => c.name.trim().toLowerCase()));
+        grid.innerHTML = '';
+
+        PREDEFINED_CATEGORIES.forEach((preset) => {
+          const alreadyAdded = existingNames.has(preset.name.toLowerCase());
+          const starterTotal = preset.items.reduce((sum, i) => sum + (Number(i.budget) || 0), 0);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = alreadyAdded;
+          btn.className = alreadyAdded
+            ? 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-gray-200 bg-gray-100 text-xs font-medium text-gray-400 cursor-not-allowed'
+            : 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:border-gray-900 hover:bg-gray-50 text-xs font-medium text-gray-800 transition-colors';
+
+          btn.innerHTML = `
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${esc(preset.color)}"></span>
+            <span>${esc(preset.name)}</span>
+            <span class="text-[10px] text-gray-400 tabular-nums">${formatINR(starterTotal)}</span>
+            ${alreadyAdded ? '<span class="text-[10px] font-semibold text-emerald-600 ml-0.5">Added</span>' : ''}
+          `;
+
+          if (!alreadyAdded) {
+            btn.addEventListener('click', () => {
+              state.categories.push({
+                id: uid('cat'),
+                name: preset.name,
+                color: preset.color,
+                bucket: preset.bucket,
+                collapsed: false,
+                items: preset.items.map((it) => ({
+                  id: uid('item'),
+                  name: it.name,
+                  budget: Number(it.budget) || 0,
+                  actual: 0,
+                  notes: '',
+                  subItems: [],
+                })),
+              });
+              renderPredefinedCategories();
+              renderCategories();
+              populateDailyDropdowns();
+              updateComputedViews();
+              showToast(`Added "${preset.name}" with starter budget`);
+            });
+          }
+
+          grid.appendChild(btn);
+        });
+      }
+
+      // Populate Daily Expense Category, Sub-category & Filter Dropdowns
+      function populateDailyDropdowns() {
+        const catSelect = document.getElementById('dailyCategorySelect');
+        const filterSelect = document.getElementById('dailyFilterCategory');
+        if (!catSelect || !filterSelect) return;
+
+        const prevCat = catSelect.value;
+        const prevFilter = filterSelect.value || 'all';
+
+        if (state.categories.length === 0) {
+          catSelect.innerHTML = '<option value="">No categories available</option>';
+          document.getElementById('dailyItemSelect').innerHTML = '<option value="">No sub-categories</option>';
+        } else {
+          catSelect.innerHTML = state.categories
+            .map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`)
+            .join('');
+          if (state.categories.some((c) => c.id === prevCat)) {
+            catSelect.value = prevCat;
+          }
+          populateDailySubCategoryDropdown(catSelect.value);
+        }
+
+        filterSelect.innerHTML =
+          '<option value="all">All Categories</option>' +
+          state.categories.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+        if (prevFilter === 'all' || state.categories.some((c) => c.id === prevFilter)) {
+          filterSelect.value = prevFilter;
+        }
+      }
+
+      function populateDailySubCategoryDropdown(catId) {
+        const itemSelect = document.getElementById('dailyItemSelect');
+        if (!itemSelect) return;
+
+        const cat = state.categories.find((c) => c.id === catId);
+        if (!cat || !cat.items || cat.items.length === 0) {
+          itemSelect.innerHTML = '<option value="">No sub-categories</option>';
+          return;
+        }
+
+        const options = [];
+        cat.items.forEach((item) => {
+          if (item.subItems && item.subItems.length > 0) {
+            item.subItems.forEach((sub) => {
+              options.push({
+                value: `${item.id}::${sub.id}`,
+                label: `${item.name} → ${sub.name}`,
+              });
+            });
+          } else {
+            options.push({
+              value: `${item.id}::`,
+              label: item.name,
+            });
+          }
+        });
+
+        itemSelect.innerHTML = options
+          .map((opt) => `<option value="${esc(opt.value)}">${esc(opt.label)}</option>`)
+          .join('');
+      }
+
+      // Resolve display labels for a daily expense record
+      function resolveDailyExpenseLabels(exp) {
+        const cat = state.categories.find((c) => c.id === exp.categoryId);
+        const item = cat ? cat.items.find((i) => i.id === exp.itemId) : null;
+        const sub = item && exp.subItemId && item.subItems ? item.subItems.find((s) => s.id === exp.subItemId) : null;
+        return {
+          catName: cat ? cat.name : (exp.categoryName || 'Deleted Category'),
+          catColor: cat ? cat.color : '#9ca3af',
+          itemName: item ? item.name : (exp.itemName || 'Deleted Item'),
+          subName: sub ? sub.name : (exp.subItemName || ''),
+        };
+      }
+
+      // Render Date-Wise Daily Expense List
+      function renderDailyExpenses() {
+        const container = document.getElementById('dailyExpensesList');
+        const filterSelect = document.getElementById('dailyFilterCategory');
+        if (!container) return;
+
+        const filterCatId = filterSelect ? filterSelect.value : 'all';
+        const allExpenses = Array.isArray(state.dailyExpenses) ? state.dailyExpenses : [];
+        const filtered =
+          filterCatId === 'all'
+            ? allExpenses
+            : allExpenses.filter((e) => e.categoryId === filterCatId);
+
+        if (filtered.length === 0) {
+          container.innerHTML = `
+            <div class="px-5 py-8 text-center">
+              <p class="text-sm font-medium text-gray-500">No daily expenses logged for ${esc(formatMonthYear(state.monthYear))} yet.</p>
+              <p class="text-xs text-gray-400 mt-1">Use the form above to record your daily spending — totals will automatically update your Budget List.</p>
+            </div>
+          `;
+          return;
+        }
+
+        // Group by date (newest date first)
+        const groupsMap = new Map();
+        filtered.forEach((exp) => {
+          const dt = exp.date || 'Unknown Date';
+          if (!groupsMap.has(dt)) groupsMap.set(dt, []);
+          groupsMap.get(dt).push(exp);
+        });
+
+        const sortedDates = Array.from(groupsMap.keys()).sort((a, b) => b.localeCompare(a));
+        container.innerHTML = '';
+
+        sortedDates.forEach((dateStr) => {
+          const items = groupsMap.get(dateStr);
+          const dayTotal = items.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+
+          const groupEl = document.createElement('div');
+          groupEl.className = 'bg-white';
+
+          const headerEl = document.createElement('div');
+          headerEl.className = 'flex items-center justify-between px-5 py-2.5 bg-gray-50/70 border-b border-gray-100';
+          headerEl.innerHTML = `
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-gray-800">${esc(formatReadableDate(dateStr))}</span>
+              <span class="text-[11px] text-gray-400">(${items.length} ${items.length === 1 ? 'entry' : 'entries'})</span>
+            </div>
+            <div class="text-xs font-semibold text-gray-700 tabular-nums">
+              Day Total: <span data-day-total="${esc(dateStr)}" class="text-gray-900 font-bold">${formatINR(dayTotal)}</span>
+            </div>
+          `;
+          groupEl.appendChild(headerEl);
+
+          const listEl = document.createElement('div');
+          listEl.className = 'divide-y divide-gray-100';
+
+          items.forEach((exp) => {
+            const labels = resolveDailyExpenseLabels(exp);
+            const row = document.createElement('div');
+            row.className = 'flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-5 py-2.5 hover:bg-gray-50/60 transition-colors';
+            row.innerHTML = `
+              <div class="flex items-center gap-3 min-w-0 flex-1">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${esc(labels.catColor)}"></span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm">
+                    <span class="font-semibold text-gray-900">${esc(labels.catName)}</span>
+                    <span class="text-gray-300">/</span>
+                    <span class="font-medium text-gray-700">${esc(labels.itemName)}</span>
+                    ${labels.subName ? `<span class="text-gray-300">→</span><span class="text-gray-600">${esc(labels.subName)}</span>` : ''}
+                  </div>
+                  <input
+                    type="text"
+                    value="${esc(exp.note || '')}"
+                    placeholder="Add note..."
+                    data-edit-daily-note="${esc(exp.id)}"
+                    aria-label="Edit expense note"
+                    title="Click to edit note"
+                    class="w-full max-w-md mt-0.5 px-1.5 py-0.5 -ml-1.5 rounded border border-transparent hover:border-gray-200 focus:border-gray-900 bg-transparent focus:bg-white text-[11px] text-gray-600 placeholder:text-gray-400 focus:outline-none transition-colors no-print"
+                  />
+                  <p data-print-daily-note="${esc(exp.id)}" class="hidden print:block text-[11px] text-gray-500 mt-0.5">${esc(exp.note || '')}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 sm:gap-3 ml-auto shrink-0">
+                <div class="relative inline-flex items-center no-print">
+                  <span class="absolute left-2 text-xs font-semibold text-gray-400 pointer-events-none">₹</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value="${Number(exp.amount) || 0}"
+                    data-edit-daily-amount="${esc(exp.id)}"
+                    aria-label="Edit expense amount"
+                    title="Click to edit amount"
+                    class="w-24 sm:w-28 h-8 pl-5 pr-2 text-right rounded-md border border-gray-200/80 hover:border-gray-400 focus:border-gray-900 bg-gray-50/60 focus:bg-white text-sm font-bold text-gray-900 tabular-nums focus:outline-none transition-colors"
+                  />
+                </div>
+                <span data-print-daily-amount="${esc(exp.id)}" class="hidden print:inline text-sm font-bold text-gray-900 tabular-nums">${formatINR(exp.amount)}</span>
+                <button
+                  type="button"
+                  data-delete-daily="${esc(exp.id)}"
+                  class="p-1 rounded text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors no-print"
+                  title="Delete daily expense"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            `;
+
+            const noteInput = row.querySelector(`[data-edit-daily-note="${exp.id}"]`);
+            const printNoteEl = row.querySelector(`[data-print-daily-note="${exp.id}"]`);
+            if (noteInput) {
+              noteInput.addEventListener('input', (e) => {
+                exp.note = e.target.value;
+                if (printNoteEl) printNoteEl.textContent = exp.note;
+                saveState();
+              });
+              noteInput.addEventListener('change', (e) => {
+                exp.note = e.target.value.trim();
+                e.target.value = exp.note;
+                if (printNoteEl) printNoteEl.textContent = exp.note;
+                saveState();
+                showToast('Updated expense note');
+              });
+            }
+
+            const amountInput = row.querySelector(`[data-edit-daily-amount="${exp.id}"]`);
+            const printAmountEl = row.querySelector(`[data-print-daily-amount="${exp.id}"]`);
+            if (amountInput) {
+              amountInput.addEventListener('input', (e) => {
+                const newVal = Math.max(0, Number(e.target.value) || 0);
+                exp.amount = newVal;
+                if (printAmountEl) printAmountEl.textContent = formatINR(newVal);
+                const updatedDayTotal = items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+                const dayTotalEl = headerEl.querySelector(`[data-day-total="${dateStr}"]`);
+                if (dayTotalEl) dayTotalEl.textContent = formatINR(updatedDayTotal);
+                updateComputedViews();
+              });
+              amountInput.addEventListener('change', (e) => {
+                const newVal = Math.max(0, Number(e.target.value) || 0);
+                exp.amount = newVal;
+                e.target.value = newVal;
+                if (printAmountEl) printAmountEl.textContent = formatINR(newVal);
+                updateComputedViews();
+                showToast('Updated expense amount');
+              });
+            }
+
+            row.querySelector(`[data-delete-daily="${exp.id}"]`).addEventListener('click', () => {
+              state.dailyExpenses = state.dailyExpenses.filter((e) => e.id !== exp.id);
+              renderDailyExpenses();
+              updateComputedViews();
+              showToast('Removed daily expense');
+            });
+
+            listEl.appendChild(row);
+          });
+
+          groupEl.appendChild(listEl);
+          container.appendChild(groupEl);
+        });
+      }
+
+      // Helper: Bucket pill styling for category header selector
+      function getBucketSelectClasses(bucket) {
+        if (bucket === 'needs') return 'bg-blue-50 text-blue-700 border-blue-200';
+        if (bucket === 'savings') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        return 'bg-amber-50 text-amber-700 border-amber-200';
+      }
+
+      // Render Full Categories Accordion & Tables
+      function renderCategories() {
+        const container = document.getElementById('categoriesContainer');
+        container.innerHTML = '';
+
+        state.categories.forEach((cat) => {
+          const bucket = getCategoryBucket(cat);
+          cat.bucket = bucket;
+
+          const card = document.createElement('div');
+          card.className = 'rounded-xl border border-gray-200 bg-white overflow-hidden print-break-avoid';
+
+          // Category Header
+          const header = document.createElement('div');
+          header.className = 'flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3.5 bg-gray-50/70 border-b border-gray-200 cursor-pointer select-none hover:bg-gray-100/70 transition-colors';
+          header.innerHTML = `
+            <div class="flex flex-wrap items-center gap-2.5 min-w-0">
+              <button type="button" class="text-gray-400 hover:text-gray-700 transition-transform ${cat.collapsed ? '-rotate-90' : ''}" aria-label="Toggle category">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+              <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${esc(cat.color)}"></span>
+              <h3 class="text-sm sm:text-base font-bold text-gray-900 truncate">${esc(cat.name)}</h3>
+              <span class="text-xs font-medium text-gray-500 bg-white border border-gray-200 px-2 py-0.5 rounded-full">
+                ${cat.items.length} ${cat.items.length === 1 ? 'item' : 'items'}
+              </span>
+              <select
+                data-cat-bucket="${esc(cat.id)}"
+                title="50/30/20 Basic Budget Category Type"
+                class="text-[11px] font-semibold px-2 py-0.5 rounded-full border cursor-pointer focus:outline-none ${getBucketSelectClasses(bucket)}"
+              >
+                <option value="needs" ${bucket === 'needs' ? 'selected' : ''}>Needs</option>
+                <option value="wants" ${bucket === 'wants' ? 'selected' : ''}>Wants</option>
+                <option value="savings" ${bucket === 'savings' ? 'selected' : ''}>Savings</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-4 sm:gap-6 text-xs sm:text-sm ml-auto">
+              <div class="text-right">
+                <span class="block text-[10px] uppercase tracking-wider text-gray-400">Budget</span>
+                <span data-cat-budget="${esc(cat.id)}" class="font-semibold text-gray-700 tabular-nums">₹0</span>
+              </div>
+              <div class="text-right">
+                <span class="block text-[10px] uppercase tracking-wider text-gray-400">Actual</span>
+                <span data-cat-actual="${esc(cat.id)}" class="font-bold text-gray-900 tabular-nums">₹0</span>
+              </div>
+              <div class="text-right hidden sm:block">
+                <span class="block text-[10px] uppercase tracking-wider text-gray-400">Diff</span>
+                <span data-cat-diff="${esc(cat.id)}" class="font-semibold tabular-nums">₹0</span>
+              </div>
+              <div class="text-right hidden md:block min-w-[48px]">
+                <span class="block text-[10px] uppercase tracking-wider text-gray-400">Share</span>
+                <span data-cat-pct="${esc(cat.id)}" class="font-medium text-gray-600 tabular-nums">0%</span>
+              </div>
+              <button
+                type="button"
+                data-delete-cat="${esc(cat.id)}"
+                class="p-1.5 rounded-md text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors no-print"
+                title="Delete category"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          `;
+
+          // Prevent collapse when changing bucket select
+          const bucketSelect = header.querySelector(`[data-cat-bucket="${cat.id}"]`);
+          bucketSelect.addEventListener('click', (e) => e.stopPropagation());
+          bucketSelect.addEventListener('change', (e) => {
+            e.stopPropagation();
+            cat.bucket = e.target.value;
+            bucketSelect.className = `text-[11px] font-semibold px-2 py-0.5 rounded-full border cursor-pointer focus:outline-none ${getBucketSelectClasses(cat.bucket)}`;
+            updateComputedViews();
+            showToast(`"${cat.name}" set to ${cat.bucket.charAt(0).toUpperCase() + cat.bucket.slice(1)}`);
+          });
+
+          // Toggle collapse on header click
+          header.addEventListener('click', (e) => {
+            if (e.target.closest('[data-delete-cat]') || e.target.closest('[data-cat-bucket]')) return;
+            cat.collapsed = !cat.collapsed;
+            renderCategories();
+            updateComputedViews();
+          });
+
+          // Delete category button
+          const delCatBtn = header.querySelector(`[data-delete-cat="${cat.id}"]`);
+          delCatBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.categories = state.categories.filter((c) => c.id !== cat.id);
+            renderPredefinedCategories();
+            renderCategories();
+            populateDailyDropdowns();
+            renderDailyExpenses();
+            updateComputedViews();
+            showToast(`Removed category "${cat.name}"`);
+          });
+
+          card.appendChild(header);
+
+          // Category Body (Collapsible)
+          const body = document.createElement('div');
+          body.className = 'category-body ' + (cat.collapsed ? 'hidden' : 'block');
+
+          const tableWrap = document.createElement('div');
+          tableWrap.className = 'overflow-x-auto';
+
+          const table = document.createElement('table');
+          table.className = 'w-full text-left border-collapse min-w-[680px]';
+          table.innerHTML = `
+            <thead>
+              <tr class="border-b border-gray-200 text-[11px] font-semibold uppercase tracking-wider text-gray-400 bg-white">
+                <th class="py-2.5 pl-5 pr-3 w-[28%]">Expense Item</th>
+                <th class="py-2.5 px-3 text-right w-[15%]">Budget (₹)</th>
+                <th class="py-2.5 px-3 text-right w-[16%]">Actual (₹) <span class="text-[9px] font-medium text-gray-400 normal-case">(Auto)</span></th>
+                <th class="py-2.5 px-3 text-right w-[12%]">Diff (₹)</th>
+                <th class="py-2.5 px-3 w-[19%]">Notes</th>
+                <th class="py-2.5 pl-2 pr-4 text-right w-[10%] no-print">Actions</th>
+              </tr>
+            </thead>
+          `;
+
+          const tbody = document.createElement('tbody');
+          tbody.className = 'divide-y divide-gray-100';
+
+          cat.items.forEach((item) => {
+            const hasSubItems = item.subItems && item.subItems.length > 0;
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-gray-50/70 transition-colors group';
+
+            const budgetCellHtml = hasSubItems
+              ? `<span data-rolled-budget="${esc(item.id)}" class="inline-block px-2 py-1 text-sm font-semibold text-gray-500 tabular-nums bg-gray-50 rounded" title="Auto-summed from nested sub-items">₹0</span>`
+              : `<input type="number" min="0" step="100" value="${Number(item.budget) || 0}" data-field="budget" class="w-28 text-right bg-transparent text-sm text-gray-800 tabular-nums px-2 py-1 rounded border border-transparent hover:border-gray-200 focus:border-gray-900 focus:bg-white focus:outline-none" />`;
+
+            const actualCellHtml = hasSubItems
+              ? `<span data-rolled-actual="${esc(item.id)}" class="inline-block px-2 py-1 text-sm font-semibold text-gray-900 tabular-nums bg-gray-100/80 rounded cursor-default" title="Read-only: auto-calculated from Daily Expense Log">₹0</span>`
+              : `<span data-item-actual="${esc(item.id)}" class="inline-block px-2 py-1 text-sm font-semibold text-gray-900 tabular-nums bg-gray-100/80 rounded cursor-default" title="Read-only: auto-calculated from Daily Expense Log">₹0</span>`;
+
+            const subCountBadge = hasSubItems
+              ? `<span class="text-[10px] font-semibold uppercase tracking-wider text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded shrink-0">${item.subItems.length} sub</span>`
+              : '';
+
+            tr.innerHTML = `
+              <td class="py-2 pl-5 pr-3">
+                <div class="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value="${esc(item.name)}"
+                    placeholder="Expense name"
+                    data-field="name"
+                    class="w-full bg-transparent text-sm font-medium text-gray-900 px-1.5 py-1 rounded border border-transparent hover:border-gray-200 focus:border-gray-900 focus:bg-white focus:outline-none"
+                  />
+                  ${subCountBadge}
+                </div>
+              </td>
+              <td class="py-2 px-3 text-right">${budgetCellHtml}</td>
+              <td class="py-2 px-3 text-right">
+                <div class="inline-flex items-center justify-end gap-1.5">
+                  <span data-item-daily-badge="${esc(item.id)}" class="hidden text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">0 daily</span>
+                  ${actualCellHtml}
+                </div>
+              </td>
+              <td class="py-2 px-3 text-right">
+                <span data-item-diff="${esc(item.id)}" class="text-right tabular-nums text-xs sm:text-sm font-medium">₹0</span>
+              </td>
+              <td class="py-2 px-3">
+                <input
+                  type="text"
+                  value="${esc(item.notes)}"
+                  placeholder="Add note..."
+                  data-field="notes"
+                  class="w-full bg-transparent text-xs text-gray-600 px-1.5 py-1 rounded border border-transparent hover:border-gray-200 focus:border-gray-900 focus:bg-white focus:outline-none"
+                />
+              </td>
+              <td class="py-2 pl-2 pr-4 text-right whitespace-nowrap no-print">
+                <div class="inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    data-add-sub="${esc(item.id)}"
+                    class="px-2 py-1 rounded text-[11px] font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-100 border border-gray-200 transition-colors"
+                    title="Break down into nested sub-items"
+                  >
+                    + Sub-item
+                  </button>
+                  <button
+                    type="button"
+                    data-delete-item="${esc(item.id)}"
+                    class="p-1 rounded text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                    title="Delete item"
+                  >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </button>
+                </div>
+              </td>
+            `;
+
+            // Bind inline inputs for main item (name, budget, notes only — actual is read-only)
+            tr.querySelectorAll('input[data-field]').forEach((inp) => {
+              inp.addEventListener('input', (e) => {
+                const field = e.target.getAttribute('data-field');
+                if (field === 'budget') {
+                  item.budget = Math.max(0, Number(e.target.value) || 0);
+                } else {
+                  item[field] = e.target.value;
+                  if (field === 'name') {
+                    populateDailyDropdowns();
+                    renderDailyExpenses();
+                  }
+                }
+                updateComputedViews();
+              });
+            });
+
+            // Bind + Sub-item button
+            tr.querySelector(`[data-add-sub="${item.id}"]`).addEventListener('click', () => {
+              if (!item.subItems) item.subItems = [];
+              if (item.subItems.length === 0 && Number(item.budget) > 0) {
+                item.subItems.push({
+                  id: uid('sub'),
+                  name: item.name + ' — Part 1',
+                  budget: item.budget,
+                  actual: 0,
+                  notes: item.notes || '',
+                });
+              }
+              item.subItems.push({
+                id: uid('sub'),
+                name: 'New Sub-item',
+                budget: 0,
+                actual: 0,
+                notes: '',
+              });
+              renderCategories();
+              populateDailyDropdowns();
+              updateComputedViews();
+            });
+
+            // Bind Delete item button
+            tr.querySelector(`[data-delete-item="${item.id}"]`).addEventListener('click', () => {
+              cat.items = cat.items.filter((i) => i.id !== item.id);
+              renderCategories();
+              populateDailyDropdowns();
+              renderDailyExpenses();
+              updateComputedViews();
+            });
+
+            tbody.appendChild(tr);
+
+            // Render Nested Sub-items (if any)
+            if (hasSubItems) {
+              item.subItems.forEach((sub) => {
+                const subTr = document.createElement('tr');
+                subTr.className = 'bg-gray-50/60 hover:bg-gray-100/60 transition-colors';
+                subTr.innerHTML = `
+                  <td class="py-1.5 pl-10 pr-3">
+                    <div class="flex items-center gap-2">
+                      <span class="text-gray-300 select-none">↳</span>
+                      <input
+                        type="text"
+                        value="${esc(sub.name)}"
+                        placeholder="Sub-item name"
+                        data-sub-field="name"
+                        class="w-full bg-transparent text-xs font-medium text-gray-700 px-1.5 py-1 rounded border border-transparent hover:border-gray-200 focus:border-gray-900 focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                  </td>
+                  <td class="py-1.5 px-3 text-right">
+                    <input
+                      type="number"
+                      min="0"
+                      step="50"
+                      value="${Number(sub.budget) || 0}"
+                      data-sub-field="budget"
+                      class="w-24 text-right bg-transparent text-xs text-gray-700 tabular-nums px-2 py-1 rounded border border-transparent hover:border-gray-200 focus:border-gray-900 focus:bg-white focus:outline-none"
+                    />
+                  </td>
+                  <td class="py-1.5 px-3 text-right">
+                    <div class="inline-flex items-center justify-end gap-1.5">
+                      <span data-sub-daily-badge="${esc(sub.id)}" class="hidden text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">0 daily</span>
+                      <span data-sub-actual="${esc(sub.id)}" class="inline-block px-2 py-0.5 text-xs font-semibold text-gray-900 tabular-nums bg-gray-100/80 rounded cursor-default" title="Read-only: auto-calculated from Daily Expense Log">₹0</span>
+                    </div>
+                  </td>
+                  <td class="py-1.5 px-3 text-right">
+                    <span data-sub-diff="${esc(sub.id)}" class="text-right tabular-nums text-xs font-medium">₹0</span>
+                  </td>
+                  <td class="py-1.5 px-3">
+                    <input
+                      type="text"
+                      value="${esc(sub.notes)}"
+                      placeholder="Note..."
+                      data-sub-field="notes"
+                      class="w-full bg-transparent text-xs text-gray-500 px-1.5 py-1 rounded border border-transparent hover:border-gray-200 focus:border-gray-900 focus:bg-white focus:outline-none"
+                    />
+                  </td>
+                  <td class="py-1.5 pl-2 pr-4 text-right no-print">
+                    <button
+                      type="button"
+                      data-delete-sub="${esc(sub.id)}"
+                      class="p-1 rounded text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                      title="Delete sub-item"
+                    >
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
+                    </button>
+                  </td>
+                `;
+
+                subTr.querySelectorAll('input[data-sub-field]').forEach((inp) => {
+                  inp.addEventListener('input', (e) => {
+                    const field = e.target.getAttribute('data-sub-field');
+                    if (field === 'budget') {
+                      sub.budget = Math.max(0, Number(e.target.value) || 0);
+                    } else {
+                      sub[field] = e.target.value;
+                      if (field === 'name') {
+                        populateDailyDropdowns();
+                        renderDailyExpenses();
+                      }
+                    }
+                    updateComputedViews();
+                  });
+                });
+
+                subTr.querySelector(`[data-delete-sub="${sub.id}"]`).addEventListener('click', () => {
+                  item.subItems = item.subItems.filter((s) => s.id !== sub.id);
+                  renderCategories();
+                  populateDailyDropdowns();
+                  renderDailyExpenses();
+                  updateComputedViews();
+                });
+
+                tbody.appendChild(subTr);
+              });
+            }
+          });
+
+          table.appendChild(tbody);
+          tableWrap.appendChild(table);
+          body.appendChild(tableWrap);
+
+          // Category Footer: + Add Sub-category button
+          const catFooter = document.createElement('div');
+          catFooter.className = 'px-5 py-2.5 bg-white border-t border-gray-100 flex items-center justify-between no-print';
+          catFooter.innerHTML = `
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 hover:text-gray-900 py-1 px-2 -ml-2 rounded-md hover:bg-gray-100 transition-colors"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Add Sub-category
+            </button>
+          `;
+          catFooter.querySelector('button').addEventListener('click', () => {
+            cat.items.push({
+              id: uid('item'),
+              name: 'New Expense Item',
+              budget: 0,
+              actual: 0,
+              notes: '',
+              subItems: [],
+            });
+            renderCategories();
+            populateDailyDropdowns();
+            updateComputedViews();
+          });
+
+          body.appendChild(catFooter);
+          card.appendChild(body);
+          container.appendChild(card);
+        });
+
+        // Update Expand/Collapse All button label
+        const allCollapsed = state.categories.length > 0 && state.categories.every((c) => c.collapsed);
+        document.getElementById('expandCollapseAllBtn').textContent = allCollapsed ? 'Expand All' : 'Collapse All';
+      }
+
+      // Export entire multi-month profile journey (all months' budgets & expenses) as JSON backup
+      function exportJourneyJSON() {
+        try {
+          saveState();
+          const payload = {
+            schemaVersion: 3,
+            exportedAt: new Date().toISOString(),
+            userName: currentUserName || (userProfile && userProfile.userName) || 'My Budget',
+            profile: userProfile,
+          };
+          const jsonStr = JSON.stringify(payload, null, 2);
+          const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const safeUser = (currentUserName || 'Planner').replace(/[^a-zA-Z0-9_-]+/g, '_');
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `Financial_Planner_Profile_${safeUser}.json`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+          const mCount = userProfile ? Object.keys(userProfile.months).length : 1;
+          showToast(`Exported complete profile (${mCount} ${mCount === 1 ? 'month' : 'months'})`);
+        } catch (err) {
+          console.error('Export backup failed:', err);
+          showToast('Could not export backup');
+        }
+      }
+
+      // Import journey from JSON backup file (supports both multi-month v3 and legacy single-month files)
+      function handleImportJourneyFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const parsed = JSON.parse(String(e.target.result || ''));
+            const candidate =
+              (parsed && parsed.profile) ||
+              (parsed && parsed.data) ||
+              parsed;
+
+            const fallbackName =
+              (parsed && parsed.userName && String(parsed.userName).trim()) ||
+              currentUserName ||
+              'Imported Profile';
+
+            const importedProfile = normalizeToUserProfile(candidate, fallbackName);
+            if (!importedProfile) {
+              showToast('Invalid backup file format');
+              return;
+            }
+
+            const targetName =
+              (importedProfile.userName && String(importedProfile.userName).trim()) ||
+              fallbackName;
+
+            activateUserSession(targetName, importedProfile);
+            closeUserModal();
+          } catch (err) {
+            console.error('Failed to import JSON:', err);
+            showToast('Failed to read backup JSON file');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      // Export active month to CSV
+      function exportCSV() {
+        const totals = getGrandTotals();
+        const income = Number(state.income) || 0;
+        const budgetTarget = Number(state.budgetTarget) || 0;
+        const rows = [
+          ['User Profile', currentUserName || 'Personal / Family Budget'],
+          ['Month / Year', formatMonthYear(state.monthYear)],
+          ['Monthly Income (INR)', income],
+          ['Budget Target (INR)', budgetTarget],
+          ['Actual Budget (INR)', totals.budget],
+          ['Total Actual (INR)', totals.actual],
+          ['Monthly Surplus (INR)', income - totals.actual],
+          ['Net Variance (INR)', totals.diff],
+          [],
+          ['Category', '50/30/20 Type', 'Expense Item', 'Nested Sub-item', 'Budget (INR)', 'Actual (INR)', 'Diff (INR)', 'Notes'],
+        ];
+
+        state.categories.forEach((cat) => {
+          const bucket = getCategoryBucket(cat);
+          cat.items.forEach((item) => {
+            if (item.subItems && item.subItems.length > 0) {
+              item.subItems.forEach((sub) => {
+                const b = Number(sub.budget) || 0;
+                const a = getEffectiveSubItemActual(cat.id, item.id, sub).total;
+                rows.push([cat.name, bucket, item.name, sub.name, b, a, b - a, sub.notes || '']);
+              });
+            } else {
+              const t = getItemTotals(cat.id, item);
+              rows.push([cat.name, bucket, item.name, '', t.budget, t.actual, t.diff, item.notes || '']);
+            }
+          });
+        });
+
+        rows.push(['TOTAL', '', 'Total Common Monthly Recurring', '', totals.budget, totals.actual, totals.diff, '']);
+
+        if (state.dailyExpenses && state.dailyExpenses.length > 0) {
+          rows.push([]);
+          rows.push(['DAILY EXPENSE LOG (DATE-WISE)']);
+          rows.push(['Date', 'Category', 'Sub-category', 'Nested Sub-item', 'Amount (INR)', 'Note']);
+          const sortedDaily = state.dailyExpenses.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+          sortedDaily.forEach((exp) => {
+            const labels = resolveDailyExpenseLabels(exp);
+            rows.push([exp.date, labels.catName, labels.itemName, labels.subName, Number(exp.amount) || 0, exp.note || '']);
+          });
+        }
+
+        const csvContent = rows
+          .map((r) => r.map((cell) => `"${String(cell == null ? '' : cell).replace(/"/g, '""')}"`).join(','))
+          .join('\n');
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const safeUser = (currentUserName || 'Family').replace(/[^a-zA-Z0-9_-]+/g, '_');
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `Financial_Planner_${safeUser}_${state.monthYear || 'Monthly'}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('Exported CSV successfully');
+      }
+
+      // Download Minimalist Vector PDF Report
+      function downloadPDF() {
+        try {
+          if (!window.jspdf || !window.jspdf.jsPDF) {
+            showToast('PDF library is still loading. Please try again.');
+            return;
+          }
+          const jsPDFCtor = window.jspdf.jsPDF;
+          const doc = new jsPDFCtor({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+          const pageW = doc.internal.pageSize.getWidth();
+          const pageH = doc.internal.pageSize.getHeight();
+          const margin = 14;
+          const contentW = pageW - margin * 2;
+
+          const income = Number(state.income) || 0;
+          const budgetTarget = Number(state.budgetTarget) || 0;
+          const totals = getGrandTotals();
+          const surplus = income - totals.actual;
+          const savingsRate = income > 0 ? (surplus / income) * 100 : 0;
+          const targetDiff = budgetTarget - totals.budget;
+          const activeExpense = state.splitMode === 'budget' ? totals.budget : totals.actual;
+          const periodLabel = formatMonthYear(state.monthYear) || 'Monthly';
+          const userLabel = currentUserName || 'Personal / Family Budget';
+
+          // Minimal Typography-First Header
+          let y = 16;
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(16);
+          doc.setTextColor(17, 24, 39);
+          doc.text('Monthly Family Financial Planner', margin, y);
+
+          // Outlined Period Pill on right
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8.5);
+          const pillText = periodLabel.toUpperCase();
+          const pillW = doc.getTextWidth(pillText) + 8;
+          doc.setDrawColor(209, 213, 219);
+          doc.setLineWidth(0.3);
+          doc.roundedRect(pageW - margin - pillW, y - 5.2, pillW, 6.8, 1.5, 1.5, 'S');
+          doc.setTextColor(55, 65, 81);
+          doc.text(pillText, pageW - margin - pillW / 2, y - 0.8, { align: 'center' });
+
+          y += 5.5;
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8.5);
+          doc.setTextColor(107, 114, 128);
+          doc.text(
+            `${userLabel}  |  Generated ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`,
+            margin,
+            y
+          );
+
+          y += 4;
+          doc.setDrawColor(229, 231, 235);
+          doc.setLineWidth(0.35);
+          doc.line(margin, y, pageW - margin, y);
+
+          // 6 Minimal KPI Cards (2 rows x 3 cols)
+          y += 5;
+          const kpiCards = [
+            { label: 'MONTHLY INCOME', value: formatPdfINR(income), sub: 'Take-home baseline', color: [17, 24, 39] },
+            {
+              label: 'BUDGET TARGET',
+              value: formatPdfINR(budgetTarget),
+              sub: targetDiff >= 0 ? `${formatPdfINR(targetDiff)} under target` : `${formatPdfINR(Math.abs(targetDiff))} over target`,
+              color: targetDiff >= 0 ? [4, 120, 87] : [220, 38, 38],
+            },
+            { label: 'ACTUAL BUDGET', value: formatPdfINR(totals.budget), sub: `${formatPct(totals.budget, income)} of income`, color: [17, 24, 39] },
+            { label: 'TOTAL ACTUAL', value: formatPdfINR(totals.actual), sub: `${formatPct(totals.actual, income)} of income`, color: [17, 24, 39] },
+            {
+              label: surplus >= 0 ? 'MONTHLY SURPLUS' : 'MONTHLY DEFICIT',
+              value: formatPdfINR(surplus),
+              sub: `${surplus >= 0 ? 'Savings' : 'Deficit'} rate: ${Math.abs(savingsRate).toFixed(1)}%`,
+              color: surplus >= 0 ? [4, 120, 87] : [220, 38, 38],
+            },
+            {
+              label: 'NET VARIANCE (DIFF)',
+              value: formatPdfSignedINR(totals.diff),
+              sub: totals.diff >= 0 ? 'Under / on budget' : 'Over budget',
+              color: totals.diff >= 0 ? [4, 120, 87] : [220, 38, 38],
+            },
+          ];
+
+          const cardGap = 3.5;
+          const cardW = (contentW - cardGap * 2) / 3;
+          const cardH = 18;
+
+          kpiCards.forEach((c, idx) => {
+            const col = idx % 3;
+            const row = Math.floor(idx / 3);
+            const cx = margin + col * (cardW + cardGap);
+            const cy = y + row * (cardH + 3);
+
+            doc.setFillColor(255, 255, 255);
+            doc.setDrawColor(229, 231, 235);
+            doc.setLineWidth(0.25);
+            doc.roundedRect(cx, cy, cardW, cardH, 1.8, 1.8, 'FD');
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(6.5);
+            doc.setTextColor(107, 114, 128);
+            doc.text(c.label, cx + 3.2, cy + 5);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(11);
+            doc.setTextColor(c.color[0], c.color[1], c.color[2]);
+            doc.text(c.value, cx + 3.2, cy + 11);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(7);
+            doc.setTextColor(107, 114, 128);
+            doc.text(c.sub, cx + 3.2, cy + 15.2);
+          });
+
+          y += cardH * 2 + 9;
+
+          // Minimal Distribution Bar
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(9.5);
+          doc.setTextColor(17, 24, 39);
+          doc.text('Category Split & Breakdown', margin, y);
+
+          y += 3;
+          const barH = 2.6;
+          doc.setFillColor(243, 244, 246);
+          doc.roundedRect(margin, y, contentW, barH, 1, 1, 'F');
+          if (activeExpense > 0) {
+            let bx = margin;
+            totals.perCategory.forEach((cat) => {
+              const val = state.splitMode === 'budget' ? cat.budget : cat.actual;
+              if (val <= 0) return;
+              const segW = (val / activeExpense) * contentW;
+              const rgb = hexToRgb(cat.color);
+              doc.setFillColor(rgb[0], rgb[1], rgb[2]);
+              doc.rect(bx, y, segW, barH, 'F');
+              bx += segW;
+            });
+          }
+
+          y += 6;
+
+          // Category Split Table (respecting active sort)
+          const sortedCats = getSortedBreakdownCategories(totals.perCategory, activeExpense, income);
+          const splitRows = sortedCats.map((cat) => {
+            const activeVal = state.splitMode === 'budget' ? cat.budget : cat.actual;
+            return [
+              cat.name,
+              formatPdfINR(cat.budget),
+              formatPdfINR(cat.actual),
+              formatPdfSignedINR(cat.diff),
+              formatPct(activeVal, activeExpense),
+              formatPct(activeVal, income),
+            ];
+          });
+
+          doc.autoTable({
+            startY: y,
+            margin: { left: margin, right: margin },
+            head: [['Category', 'Budget', 'Actual', 'Diff', '% Exp', '% Inc']],
+            body: splitRows,
+            theme: 'plain',
+            styles: { font: 'helvetica', fontSize: 8, cellPadding: 2.4, textColor: [31, 41, 55] },
+            headStyles: {
+              fillColor: [249, 250, 251],
+              textColor: [107, 114, 128],
+              fontStyle: 'bold',
+              fontSize: 7.5,
+              lineWidth: { bottom: 0.3 },
+              lineColor: [229, 231, 235],
+            },
+            bodyStyles: { lineWidth: { bottom: 0.15 }, lineColor: [243, 244, 246] },
+            columnStyles: {
+              0: { cellWidth: 54, cellPadding: { left: 6, top: 2.4, right: 2.4, bottom: 2.4 } },
+              1: { halign: 'right' },
+              2: { halign: 'right', fontStyle: 'bold' },
+              3: { halign: 'right' },
+              4: { halign: 'right' },
+              5: { halign: 'right' },
+            },
+            didDrawCell: (data) => {
+              if (data.section === 'body' && data.column.index === 0) {
+                const cat = sortedCats[data.row.index];
+                if (cat) {
+                  const rgb = hexToRgb(cat.color);
+                  doc.setFillColor(rgb[0], rgb[1], rgb[2]);
+                  doc.circle(data.cell.x + 2.5, data.cell.y + data.cell.height / 2, 1.1, 'F');
+                }
+              }
+            },
+            didParseCell: (data) => {
+              if (data.section === 'body' && data.column.index === 3) {
+                const cat = sortedCats[data.row.index];
+                if (cat) {
+                  data.cell.styles.textColor = cat.diff >= 0 ? [4, 120, 87] : [220, 38, 38];
+                }
+              }
+            },
+          });
+
+          // Detailed Recurring Expense Breakdown
+          let nextY = doc.lastAutoTable.finalY + 8;
+          if (nextY > pageH - 35) {
+            doc.addPage();
+            nextY = 18;
+          }
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(9.5);
+          doc.setTextColor(17, 24, 39);
+          doc.text('Recurring Expense Breakdown', margin, nextY);
+
+          const detailRows = [];
+          state.categories.forEach((cat) => {
+            cat.items.forEach((item) => {
+              if (item.subItems && item.subItems.length > 0) {
+                item.subItems.forEach((sub) => {
+                  const b = Number(sub.budget) || 0;
+                  const a = getEffectiveSubItemActual(cat.id, item.id, sub).total;
+                  detailRows.push([cat.name, `${item.name} -> ${sub.name}`, formatPdfINR(b), formatPdfINR(a), formatPdfSignedINR(b - a)]);
+                });
+              } else {
+                const t = getItemTotals(cat.id, item);
+                detailRows.push([cat.name, item.name, formatPdfINR(t.budget), formatPdfINR(t.actual), formatPdfSignedINR(t.diff)]);
+              }
+            });
+          });
+          detailRows.push(['GRAND TOTAL', 'All Recurring Categories', formatPdfINR(totals.budget), formatPdfINR(totals.actual), formatPdfSignedINR(totals.diff)]);
+
+          doc.autoTable({
+            startY: nextY + 3,
+            margin: { left: margin, right: margin },
+            head: [['Category', 'Expense Item', 'Budget', 'Actual', 'Diff']],
+            body: detailRows,
+            theme: 'plain',
+            styles: { font: 'helvetica', fontSize: 7.8, cellPadding: 2.2, textColor: [31, 41, 55] },
+            headStyles: {
+              fillColor: [249, 250, 251],
+              textColor: [107, 114, 128],
+              fontStyle: 'bold',
+              fontSize: 7.5,
+              lineWidth: { bottom: 0.3 },
+              lineColor: [229, 231, 235],
+            },
+            bodyStyles: { lineWidth: { bottom: 0.15 }, lineColor: [243, 244, 246] },
+            columnStyles: {
+              0: { cellWidth: 38 },
+              1: { cellWidth: 64 },
+              2: { halign: 'right' },
+              3: { halign: 'right' },
+              4: { halign: 'right' },
+            },
+            didParseCell: (data) => {
+              if (data.section === 'body' && data.row.index === detailRows.length - 1) {
+                data.cell.styles.fontStyle = 'bold';
+                data.cell.styles.fillColor = [249, 250, 251];
+                data.cell.styles.lineWidth = { top: 0.35, bottom: 0.35 };
+                data.cell.styles.lineColor = [17, 24, 39];
+              }
+            },
+          });
+
+          // Daily Expense Log Summary (if entries exist)
+          if (state.dailyExpenses && state.dailyExpenses.length > 0) {
+            let dailyY = doc.lastAutoTable.finalY + 8;
+            if (dailyY > pageH - 35) {
+              doc.addPage();
+              dailyY = 18;
+            }
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(9.5);
+            doc.setTextColor(17, 24, 39);
+            doc.text('Daily Expense Log (Date-Wise)', margin, dailyY);
+
+            const sortedDaily = state.dailyExpenses.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            const dailyRows = sortedDaily.map((exp) => {
+              const labels = resolveDailyExpenseLabels(exp);
+              const subLabel = labels.subName ? `${labels.itemName} -> ${labels.subName}` : labels.itemName;
+              return [exp.date || '', labels.catName, subLabel, exp.note || '-', formatPdfINR(exp.amount)];
+            });
+
+            doc.autoTable({
+              startY: dailyY + 3,
+              margin: { left: margin, right: margin },
+              head: [['Date', 'Category', 'Sub-category', 'Note', 'Amount']],
+              body: dailyRows,
+              theme: 'plain',
+              styles: { font: 'helvetica', fontSize: 7.6, cellPadding: 2.1, textColor: [31, 41, 55] },
+              headStyles: {
+                fillColor: [249, 250, 251],
+                textColor: [107, 114, 128],
+                fontStyle: 'bold',
+                fontSize: 7.4,
+                lineWidth: { bottom: 0.3 },
+                lineColor: [229, 231, 235],
+              },
+              bodyStyles: { lineWidth: { bottom: 0.15 }, lineColor: [243, 244, 246] },
+              columnStyles: {
+                0: { cellWidth: 24 },
+                1: { cellWidth: 34 },
+                2: { cellWidth: 46 },
+                3: { cellWidth: 48 },
+                4: { halign: 'right', fontStyle: 'bold' },
+              },
+            });
+          }
+
+          // Footer page numbers
+          const pageCount = doc.internal.getNumberOfPages();
+          for (let i = 1; i <= pageCount; i++) {
+            doc.setPage(i);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(7.5);
+            doc.setTextColor(156, 163, 175);
+            doc.text(`${userLabel} • Monthly Financial Planner`, margin, pageH - 8);
+            doc.text(`Page ${i} of ${pageCount}`, pageW - margin, pageH - 8, { align: 'right' });
+          }
+
+          const safeUser = (currentUserName || 'Family').replace(/[^a-zA-Z0-9_-]+/g, '_');
+          doc.save(`Financial_Planner_${safeUser}_${state.monthYear || 'Monthly'}.pdf`);
+          showToast('Downloaded minimal PDF report');
+        } catch (err) {
+          console.error('PDF generation failed:', err);
+          showToast('Could not generate PDF');
+        }
+      }
+
+      // Initialize Event Listeners
+      function init() {
+        try {
+          const monthInput = document.getElementById('monthYearInput');
+          const incomeInput = document.getElementById('incomeInput');
+          const budgetTargetInput = document.getElementById('budgetTargetInput');
+          const dailyDateInput = document.getElementById('dailyDateInput');
+
+          monthInput.value = state.monthYear || getTodayDateString().slice(0, 7);
+          incomeInput.value = Number(state.income) || 0;
+          budgetTargetInput.value = Number(state.budgetTarget) || 0;
+          if (dailyDateInput) dailyDateInput.value = getTodayDateString();
+
+          monthInput.addEventListener('change', (e) => {
+            const nextYm = e.target.value;
+            if (!nextYm) return;
+            switchActiveMonth(nextYm);
+          });
+
+          incomeInput.addEventListener('input', (e) => {
+            state.income = Math.max(0, Number(e.target.value) || 0);
+            updateComputedViews();
+          });
+
+          budgetTargetInput.addEventListener('input', (e) => {
+            state.budgetTarget = Math.max(0, Number(e.target.value) || 0);
+            updateComputedViews();
+          });
+
+          // Apply 80% Expense Target button (50% Needs + 30% Wants)
+          document.getElementById('applyBasicTargetBtn').addEventListener('click', () => {
+            const target80 = Math.round((Number(state.income) || 0) * 0.8);
+            state.budgetTarget = target80;
+            budgetTargetInput.value = target80;
+            updateComputedViews();
+            showToast(`Budget Target set to ${formatINR(target80)} (80% of income)`);
+          });
+
+          // Floating Daily Expense Bar: Expand / Minimize / Focus
+          const floatingBar = document.getElementById('floatingDailyExpenseBar');
+          const floatingCollapsedWrap = document.getElementById('floatingDailyCollapsedWrap');
+
+          function expandFloatingDailyBar(shouldFocus) {
+            if (floatingBar) floatingBar.classList.remove('hidden');
+            if (floatingCollapsedWrap) {
+              floatingCollapsedWrap.classList.add('hidden');
+              floatingCollapsedWrap.classList.remove('flex');
+            }
+            if (shouldFocus) {
+              const amountInput = document.getElementById('dailyAmountInput');
+              if (amountInput) setTimeout(() => amountInput.focus(), 100);
+            }
+          }
+
+          function collapseFloatingDailyBar() {
+            if (floatingBar) floatingBar.classList.add('hidden');
+            if (floatingCollapsedWrap) {
+              floatingCollapsedWrap.classList.remove('hidden');
+              floatingCollapsedWrap.classList.add('flex');
+            }
+          }
+
+          document.getElementById('collapseFloatingDailyBtn').addEventListener('click', collapseFloatingDailyBar);
+          document.getElementById('expandFloatingDailyBtn').addEventListener('click', () => expandFloatingDailyBar(true));
+          document.getElementById('jumpToDailyLogBtn').addEventListener('click', () => {
+            const section = document.getElementById('dailyExpenseSection');
+            if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+
+          // Daily Expense Category -> Sub-category cascade & filter
+          document.getElementById('dailyCategorySelect').addEventListener('change', (e) => {
+            populateDailySubCategoryDropdown(e.target.value);
+          });
+
+          document.getElementById('dailyFilterCategory').addEventListener('change', () => {
+            renderDailyExpenses();
+          });
+
+          // Add Daily Expense Form Submit — automatically saves into the exact YYYY-MM bucket of the chosen date
+          document.getElementById('dailyExpenseForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const dateVal = document.getElementById('dailyDateInput').value || getTodayDateString();
+            const catId = document.getElementById('dailyCategorySelect').value;
+            const itemPair = document.getElementById('dailyItemSelect').value;
+            const amount = Number(document.getElementById('dailyAmountInput').value) || 0;
+            const note = document.getElementById('dailyNoteInput').value.trim();
+
+            if (!catId || !itemPair || amount <= 0) {
+              showToast('Please select category, sub-category, and valid amount');
+              return;
+            }
+
+            const splitPair = itemPair.split('::');
+            const itemId = splitPair[0];
+            const subItemId = splitPair[1] || null;
+            const cat = state.categories.find((c) => c.id === catId);
+            const item = cat ? cat.items.find((i) => i.id === itemId) : null;
+            const sub = item && subItemId && item.subItems ? item.subItems.find((s) => s.id === subItemId) : null;
+
+            const entry = {
+              id: uid('daily'),
+              date: dateVal,
+              categoryId: catId,
+              categoryName: cat ? cat.name : '',
+              itemId: itemId,
+              itemName: item ? item.name : '',
+              subItemId: subItemId,
+              subItemName: sub ? sub.name : '',
+              amount: amount,
+              note: note,
+            };
+
+            const entryYm = dateVal.slice(0, 7);
+            const activeYm = state.monthYear;
+
+            document.getElementById('dailyAmountInput').value = '';
+            document.getElementById('dailyNoteInput').value = '';
+
+            // If the chosen date belongs to a different Month/Year, save it directly into that Month/Year inside the same profile
+            if (userProfile && entryYm && activeYm && entryYm !== activeYm) {
+              if (!userProfile.months[entryYm]) {
+                userProfile.months[entryYm] = cloneBudgetStructureForNewMonth(state, entryYm);
+              }
+              const targetMonth = userProfile.months[entryYm];
+              if (!Array.isArray(targetMonth.dailyExpenses)) targetMonth.dailyExpenses = [];
+              targetMonth.dailyExpenses.push(entry);
+              saveState();
+              showToast(`Saved ${formatINR(amount)} to ${formatShortMonthYear(entryYm)}`);
+              return;
+            }
+
+            if (!Array.isArray(state.dailyExpenses)) state.dailyExpenses = [];
+            state.dailyExpenses.push(entry);
+
+            renderDailyExpenses();
+            updateComputedViews();
+            showToast(`Logged ${formatINR(amount)} under ${item ? item.name : 'expense'}`);
+          });
+
+          // Sortable Breakdown Table headers
+          document.querySelectorAll('th[data-sort-col]').forEach((th) => {
+            th.addEventListener('click', () => {
+              const col = th.getAttribute('data-sort-col');
+              if (!state.breakdownSort) state.breakdownSort = { key: null, dir: 'desc' };
+              if (state.breakdownSort.key === col) {
+                state.breakdownSort.dir = state.breakdownSort.dir === 'asc' ? 'desc' : 'asc';
+              } else {
+                state.breakdownSort.key = col;
+                state.breakdownSort.dir = col === 'name' ? 'asc' : 'desc';
+              }
+              updateComputedViews();
+            });
+          });
+
+          // Split mode toggle
+          document.getElementById('toggleActualBtn').addEventListener('click', () => {
+            state.splitMode = 'actual';
+            updateComputedViews();
+          });
+          document.getElementById('toggleBudgetBtn').addEventListener('click', () => {
+            state.splitMode = 'budget';
+            updateComputedViews();
+          });
+
+          // Expand / Collapse All
+          document.getElementById('expandCollapseAllBtn').addEventListener('click', () => {
+            const allCollapsed = state.categories.every((c) => c.collapsed);
+            state.categories.forEach((c) => {
+              c.collapsed = !allCollapsed;
+            });
+            renderCategories();
+            updateComputedViews();
+          });
+
+          // Add Category Panel
+          const addPanel = document.getElementById('addCategoryPanel');
+          const newCatName = document.getElementById('newCategoryName');
+          const newCatColor = document.getElementById('newCategoryColor');
+          const newCatBucket = document.getElementById('newCategoryBucket');
+
+          document.getElementById('openAddCategoryBtn').addEventListener('click', () => {
+            renderPredefinedCategories();
+            addPanel.classList.remove('hidden');
+            newCatName.focus();
+          });
+
+          const closeAddPanel = () => {
+            addPanel.classList.add('hidden');
+            newCatName.value = '';
+          };
+          document.getElementById('cancelAddCategoryBtn').addEventListener('click', closeAddPanel);
+          document.getElementById('closeAddCategoryTopBtn').addEventListener('click', closeAddPanel);
+
+          document.getElementById('addCategoryForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = newCatName.value.trim();
+            if (!name) return;
+            state.categories.push({
+              id: uid('cat'),
+              name: name,
+              color: newCatColor.value || '#2563eb',
+              bucket: newCatBucket.value || 'needs',
+              collapsed: false,
+              items: [
+                { id: uid('item'), name: 'New Expense Item', budget: 0, actual: 0, notes: '', subItems: [] },
+              ],
+            });
+            newCatName.value = '';
+            addPanel.classList.add('hidden');
+            renderPredefinedCategories();
+            renderCategories();
+            populateDailyDropdowns();
+            updateComputedViews();
+            showToast(`Added category "${name}"`);
+          });
+
+          // Export CSV, PDF, Print, Backup JSON, Import JSON
+          document.getElementById('exportCsvBtn').addEventListener('click', exportCSV);
+          document.getElementById('downloadPdfBtn').addEventListener('click', downloadPDF);
+          document.getElementById('printBtn').addEventListener('click', () => window.print());
+          document.getElementById('exportJourneyBtn').addEventListener('click', exportJourneyJSON);
+
+          const importInput = document.getElementById('importJourneyInput');
+          document.getElementById('importJourneyBtn').addEventListener('click', () => {
+            importInput.value = '';
+            importInput.click();
+          });
+          document.getElementById('modalImportJourneyBtn').addEventListener('click', () => {
+            importInput.value = '';
+            importInput.click();
+          });
+          importInput.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (file) handleImportJourneyFile(file);
+          });
+
+          // User Profile Modal & Switcher
+          document.getElementById('switchUserBtn').addEventListener('click', () => openUserModal(true));
+          document.getElementById('cancelUserModalBtn').addEventListener('click', closeUserModal);
+
+          document.getElementById('resumeSelectedUserBtn').addEventListener('click', () => {
+            const sel = document.getElementById('savedUsersSelect');
+            if (sel && sel.value) {
+              activateUserSession(sel.value);
+              closeUserModal();
+            }
+          });
+
+          document.getElementById('userModalForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = document.getElementById('userNameInput');
+            const errEl = document.getElementById('userNameError');
+            const val = input.value.trim();
+            if (!val) return;
+
+            // Enforce unique User Name for creating a new profile
+            const candidateKey = getUserStorageKey(val);
+            if (loadProfileForUser(candidateKey)) {
+              if (errEl) {
+                errEl.textContent = `"${val}" already exists. Please enter a unique name or select it from "Resume Saved Profile" above.`;
+                errEl.classList.remove('hidden');
+              }
+              input.focus();
+              return;
+            }
+
+            if (errEl) errEl.classList.add('hidden');
+            activateUserSession(val);
+            closeUserModal();
+          });
+
+          document.getElementById('userNameInput').addEventListener('input', () => {
+            const errEl = document.getElementById('userNameError');
+            if (errEl) errEl.classList.add('hidden');
+          });
+
+          // Reset Modal (Resets active month only, preserving all other months & years in the profile)
+          const resetModal = document.getElementById('resetModal');
+          document.getElementById('resetBtn').addEventListener('click', () => {
+            const mLabel = document.getElementById('resetModalMonthLabel');
+            if (mLabel) mLabel.textContent = formatMonthYear(state.monthYear) || 'this month';
+            resetModal.classList.remove('hidden');
+            resetModal.classList.add('flex');
+          });
+          document.getElementById('cancelResetBtn').addEventListener('click', () => {
+            resetModal.classList.add('hidden');
+            resetModal.classList.remove('flex');
+          });
+          document.getElementById('confirmResetBtn').addEventListener('click', () => {
+            const activeYm = state.monthYear || getTodayDateString().slice(0, 7);
+            state = getDefaultState(currentUserName, activeYm);
+            if (userProfile) {
+              userProfile.months[activeYm] = state;
+              userProfile.activeMonth = activeYm;
+            }
+            monthInput.value = state.monthYear;
+            incomeInput.value = state.income;
+            budgetTargetInput.value = state.budgetTarget;
+            resetModal.classList.add('hidden');
+            resetModal.classList.remove('flex');
+            renderPredefinedCategories();
+            renderCategories();
+            populateDailyDropdowns();
+            renderDailyExpenses();
+            updateComputedViews();
+            showToast(`Reset ${formatMonthYear(activeYm)} to defaults`);
+          });
+
+          // Initial render + prompt for User Name / Resume Saved Journey
+          renderPredefinedCategories();
+          renderCategories();
+          populateDailyDropdowns();
+          renderDailyExpenses();
+          updateComputedViews();
+          openUserModal(false);
+        } catch (err) {
+          console.error('Initialization error:', err);
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
